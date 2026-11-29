@@ -459,6 +459,12 @@
   color: #abb2c4;
 }
 
+.campaign-button--danger {
+  border-color: rgba(248, 113, 113, 0.32);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+}
+
 .campaign-controls-note {
   margin: 0.7rem 0 0;
   color: var(--campaign-muted);
@@ -1058,6 +1064,41 @@
 
 .campaign-curve-modal {
   width: min(820px, 100%);
+}
+
+.campaign-history-detail-modal {
+  width: min(980px, 100%);
+}
+
+.campaign-history-detail-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.campaign-history-detail-stats span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.campaign-history-detail-stats small {
+  color: var(--campaign-muted);
+  font-size: 0.62rem;
+}
+
+.campaign-history-detail-stats strong {
+  color: #edf0fa;
+  font-size: 0.9rem;
+}
+
+.campaign-history-detail-table {
+  min-width: 650px;
 }
 
 .campaign-modal__header,
@@ -1678,6 +1719,10 @@
   }
 
   .campaign-curve-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .campaign-history-detail-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

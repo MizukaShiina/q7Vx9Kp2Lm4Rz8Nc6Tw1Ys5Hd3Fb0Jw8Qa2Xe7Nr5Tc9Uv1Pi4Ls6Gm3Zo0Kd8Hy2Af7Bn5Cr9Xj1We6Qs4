@@ -89,6 +89,9 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 4v6M7 14v6" /></svg>
               Settings
             </button>
+            <button class="campaign-button campaign-button--danger campaign-settings-trigger" type="button" id="campaign-reset-action" aria-haspopup="dialog" aria-controls="campaign-reset-modal" disabled>
+              Reset
+            </button>
             <span class="campaign-state-chip"><span aria-hidden="true"></span><span id="campaign-control-state">Loading</span></span>
           </div>
         </div>
@@ -212,6 +215,59 @@
     <p class="campaign-controls-note" id="campaign-history-status" role="status" aria-live="polite"></p>
   </section>
 </section>
+
+<div class="campaign-modal-overlay" id="campaign-history-detail-modal" hidden>
+  <section class="campaign-modal campaign-history-detail-modal" role="dialog" aria-modal="true" aria-labelledby="campaign-history-detail-title">
+    <header class="campaign-modal__header">
+      <div>
+        <p class="campaign-eyebrow">Campaign archive</p>
+        <h2 id="campaign-history-detail-title">Campaign details</h2>
+        <p id="campaign-history-detail-subtitle">Loading archived campaign…</p>
+      </div>
+      <button class="campaign-modal__close" type="button" data-campaign-modal-close aria-label="Close campaign details">&times;</button>
+    </header>
+    <div class="campaign-modal__body">
+      <p class="campaign-modal-status" id="campaign-history-detail-status" role="status" aria-live="polite">Loading archived campaign details…</p>
+      <div class="campaign-history-detail-stats" aria-label="Campaign totals">
+        <span><small>Entries</small><strong id="campaign-detail-entry-count">—</strong></span>
+        <span><small>Unique entrants</small><strong id="campaign-detail-entrant-count">—</strong></span>
+        <span><small>Raids</small><strong id="campaign-detail-raid-count">—</strong></span>
+        <span><small>Raid viewers</small><strong id="campaign-detail-raid-viewers">—</strong></span>
+      </div>
+      <section class="campaign-modal-section">
+        <div class="campaign-modal-section__heading">
+          <div><p class="campaign-section-label">Participants</p><h3>Entrants</h3></div>
+        </div>
+        <p class="campaign-modal-help">Each row is one entry. A viewer may appear more than once if they entered multiple times.</p>
+        <div class="campaign-table-wrap campaign-history-detail-table-wrap">
+          <table class="campaign-table campaign-history-detail-table">
+            <thead><tr><th>Entrant</th><th>Entered</th><th>Weight</th><th>Source</th><th>Result</th></tr></thead>
+            <tbody id="campaign-detail-entries-body">
+              <tr><td colspan="5" class="campaign-empty-row">Loading entries…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="campaign-modal-section">
+        <div class="campaign-modal-section__heading">
+          <div><p class="campaign-section-label">Community</p><h3>Raids</h3></div>
+        </div>
+        <div class="campaign-table-wrap campaign-history-detail-table-wrap">
+          <table class="campaign-table campaign-history-detail-table">
+            <thead><tr><th>Raider</th><th>Viewers</th><th>Received</th></tr></thead>
+            <tbody id="campaign-detail-raids-body">
+              <tr><td colspan="3" class="campaign-empty-row">Loading raids…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <footer class="campaign-modal__footer">
+      <button class="campaign-button campaign-button--quiet" type="button" data-campaign-modal-close>Close</button>
+      <button class="campaign-button campaign-button--primary" type="button" id="campaign-detail-recover" data-campaign-detail-recover disabled>Recover campaign</button>
+    </footer>
+  </section>
+</div>
 
 <div class="campaign-modal-overlay" id="campaign-settings-modal" hidden>
   <section class="campaign-modal" role="dialog" aria-modal="true" aria-labelledby="campaign-settings-title">
@@ -356,6 +412,37 @@
     <footer class="campaign-modal__footer">
       <button class="campaign-button campaign-button--quiet" type="button" data-campaign-modal-close>Cancel</button>
       <button class="campaign-button campaign-button--primary" type="button" id="campaign-recover-confirm">Recover campaign</button>
+    </footer>
+  </section>
+</div>
+
+<div class="campaign-modal-overlay" id="campaign-reset-modal" hidden>
+  <section class="campaign-modal campaign-recover-modal" role="dialog" aria-modal="true" aria-labelledby="campaign-reset-title">
+    <header class="campaign-modal__header">
+      <div>
+        <p class="campaign-eyebrow">Campaign controls</p>
+        <h2 id="campaign-reset-title">Reset campaign data</h2>
+        <p>Choose which current campaign data to clear.</p>
+      </div>
+      <button class="campaign-modal__close" type="button" data-campaign-modal-close aria-label="Close reset dialog">&times;</button>
+    </header>
+    <div class="campaign-modal__body">
+      <p class="campaign-recover-warning">This does not refund Channel Points, remove existing winner claim records, or delete archived campaigns.</p>
+      <label class="campaign-field">
+        <span>Reset scope</span>
+        <select id="campaign-reset-scope">
+          <option value="" selected disabled>Choose what to reset</option>
+          <option value="entries">Entrants and winners</option>
+          <option value="raids">Raid data</option>
+          <option value="all">All progress (entries, raids, winners)</option>
+        </select>
+      </label>
+      <p id="campaign-reset-description">Choose a reset scope. Archived campaign history will be kept.</p>
+      <p class="campaign-modal-status" id="campaign-reset-status" role="status" aria-live="polite"></p>
+    </div>
+    <footer class="campaign-modal__footer">
+      <button class="campaign-button campaign-button--quiet" type="button" data-campaign-modal-close>Cancel</button>
+      <button class="campaign-button campaign-button--primary" type="button" id="campaign-reset-confirm" disabled>Reset selected data</button>
     </footer>
   </section>
 </div>

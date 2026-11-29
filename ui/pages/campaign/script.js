@@ -7,13 +7,18 @@ window.pageControllers.campaign = function () {
   };
   const settingsModal = document.getElementById('campaign-settings-modal');
   const curveModal = document.getElementById('campaign-curve-modal');
+  const historyDetailModal = document.getElementById('campaign-history-detail-modal');
   const recoverModal = document.getElementById('campaign-recover-modal');
+  const resetModal = document.getElementById('campaign-reset-modal');
   const settingsStatus = document.getElementById('campaign-settings-status');
   const curveStatus = document.getElementById('campaign-curve-status');
   const recoverStatus = document.getElementById('campaign-recover-status');
   const settingsSave = document.getElementById('campaign-settings-save');
   const curveSave = document.getElementById('campaign-curve-save');
+  const detailRecoverButton = document.getElementById('campaign-detail-recover');
   const recoverConfirm = document.getElementById('campaign-recover-confirm');
+  const resetConfirm = document.getElementById('campaign-reset-confirm');
+  const resetScope = document.getElementById('campaign-reset-scope');
   const redemptionFields = document.querySelector('.campaign-redemption-fields');
   let activeView = 'campaign';
   let originalSettings = null;
@@ -32,6 +37,8 @@ window.pageControllers.campaign = function () {
   const savedMetadata = { title: '', reward: '' };
   let campaignHistory = [];
   let campaignHistoryLoad = null;
+  let campaignHistoryDetailRequest = 0;
+  let selectedDetailFilename = null;
   let selectedRecoveryFilename = null;
 
   function buildHeaderActions() {
@@ -145,13 +152,12 @@ window.pageControllers.campaign = function () {
         rewardCell.textContent = record.reward || '—';
 
         const actionCell = document.createElement('td');
-        const recoverButton = document.createElement('button');
-        recoverButton.type = 'button';
-        recoverButton.className = 'campaign-text-button';
-        recoverButton.dataset.campaignRecover = record.filename;
-        recoverButton.textContent = 'Recover';
-        recoverButton.disabled = String(latestCampaign?.state || 'UNKNOWN').toUpperCase() !== 'IDLE';
-        actionCell.append(recoverButton);
+        const detailsButton = document.createElement('button');
+        detailsButton.type = 'button';
+        detailsButton.className = 'campaign-text-button';
+        detailsButton.dataset.campaignDetails = record.filename;
+        detailsButton.textContent = 'Details';
+        actionCell.append(detailsButton);
 
         row.append(titleCell, completedCell, entriesCell, winnersCell, rewardCell, actionCell);
         body.append(row);
@@ -169,9 +175,9 @@ window.pageControllers.campaign = function () {
       'campaign-history-live-state',
       idle ? 'Recovery available while Idle' : `Recovery unavailable while ${normalized.toLowerCase()}`,
     );
-    document.querySelectorAll('[data-campaign-recover]').forEach((button) => {
-      button.disabled = !idle;
-    });
+    if (detailRecoverButton) {
+      detailRecoverButton.disabled = !idle || !selectedDetailFilename;
+    }
   }
 
   async function loadCampaignHistory() {
@@ -203,6 +209,149 @@ window.pageControllers.campaign = function () {
     return campaignHistoryLoad;
   }
 
+  function renderCampaignHistoryDetail(detail) {
+    const entries = Array.isArray(detail.entries) ? detail.entries : [];
+    const raids = Array.isArray(detail.raiders) ? detail.raiders : [];
+    const winners = new Set(
+      entries.filter((entry) => entry.is_winner).map((entry) => String(entry.uuid)),
+    );
+    const uniqueEntrants = new Set(entries.map((entry, index) => {
+      if (entry.mb_id !== null && entry.mb_id !== undefined) return `mb:${entry.mb_id}`;
+      const username = String(entry.twitch_username || '').trim().toLowerCase();
+      return username ? `name:${username}` : `entry:${entry.uuid || index}`;
+    }));
+    const raidViewers = raids.reduce((total, raid) => {
+      const count = Number(raid.viewer_count);
+      return total + (Number.isFinite(count) && count > 0 ? count : 0);
+    }, 0);
+
+    setText('campaign-history-detail-title', detail.title || 'Untitled campaign');
+    setText(
+      'campaign-history-detail-subtitle',
+      [detail.reward || 'No reward', formatTimestamp(detail.ended || detail.started, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })].join(' · '),
+    );
+    setText('campaign-detail-entry-count', formatCount(entries.length));
+    setText('campaign-detail-entrant-count', formatCount(uniqueEntrants.size));
+    setText('campaign-detail-raid-count', formatCount(raids.length));
+    setText('campaign-detail-raid-viewers', formatCount(raidViewers));
+
+    const entriesBody = document.getElementById('campaign-detail-entries-body');
+    entriesBody?.replaceChildren();
+    if (!entries.length && entriesBody) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 5;
+      cell.className = 'campaign-empty-row';
+      cell.textContent = 'No archived entries.';
+      row.append(cell);
+      entriesBody.append(row);
+    } else {
+      entries.forEach((entry) => {
+        const row = document.createElement('tr');
+        const values = [
+          entry.twitch_username || (entry.mb_id ? `User ${entry.mb_id}` : 'Unknown viewer'),
+          formatTimestamp(entry.entered_at, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          }),
+          formatWeight(entry.weight),
+          ({ eventsub: 'Channel points', channel_points: 'Channel points' })[
+            String(entry.source || '').toLowerCase()
+          ] || String(entry.source || 'Unknown').replace(/[_-]+/g, ' '),
+          winners.has(String(entry.uuid)) ? 'Winner' : '—',
+        ];
+        values.forEach((value) => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.append(cell);
+        });
+        entriesBody?.append(row);
+      });
+    }
+
+    const raidsBody = document.getElementById('campaign-detail-raids-body');
+    raidsBody?.replaceChildren();
+    if (!raids.length && raidsBody) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 3;
+      cell.className = 'campaign-empty-row';
+      cell.textContent = 'No archived raids.';
+      row.append(cell);
+      raidsBody.append(row);
+    } else {
+      raids.forEach((raid) => {
+        const row = document.createElement('tr');
+        const values = [
+          raid.login || (raid.mb_id ? `User ${raid.mb_id}` : 'Unknown raider'),
+          formatCount(raid.viewer_count),
+          formatTimestamp(raid.raided_at, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          }),
+        ];
+        values.forEach((value) => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.append(cell);
+        });
+        raidsBody?.append(row);
+      });
+    }
+
+    setText('campaign-history-detail-status', '');
+    updateCampaignHistoryState();
+  }
+
+  async function openCampaignDetails(filename) {
+    if (!historyDetailModal) return;
+    const record = campaignHistory.find((item) => item.filename === filename);
+    if (!record) return;
+
+    selectedDetailFilename = filename;
+    const requestId = ++campaignHistoryDetailRequest;
+    setText('campaign-history-detail-title', record.title || 'Untitled campaign');
+    setText('campaign-history-detail-subtitle', 'Loading archived campaign…');
+    setText('campaign-history-detail-status', 'Loading archived campaign details…');
+    setText('campaign-detail-entry-count', '—');
+    setText('campaign-detail-entrant-count', '—');
+    setText('campaign-detail-raid-count', '—');
+    setText('campaign-detail-raid-viewers', '—');
+    if (detailRecoverButton) detailRecoverButton.disabled = true;
+    openModal(historyDetailModal, '.campaign-modal__close');
+
+    try {
+      const detail = await sendRemote('get_campaign_history_detail', { filename });
+      if (requestId !== campaignHistoryDetailRequest || selectedDetailFilename !== filename) return;
+      if (!detail || !Array.isArray(detail.entries) || !Array.isArray(detail.raiders)) {
+        throw new Error('The archived campaign details have an invalid format.');
+      }
+      renderCampaignHistoryDetail(detail);
+    } catch (error) {
+      if (requestId !== campaignHistoryDetailRequest || selectedDetailFilename !== filename) return;
+      console.error('[Campaign] Archive detail load failed:', error);
+      setText('campaign-history-detail-status', `Could not load campaign details: ${error.message}`);
+    }
+  }
+
+  function closeCampaignDetails(restoreFocus = true) {
+    selectedDetailFilename = null;
+    campaignHistoryDetailRequest += 1;
+    closeModal(historyDetailModal, restoreFocus);
+  }
+
   function openCampaignRecovery(filename) {
     if (!recoverModal || !recoverConfirm || !recoverStatus) return;
     if (String(latestCampaign?.state || '').toUpperCase() !== 'IDLE') {
@@ -212,6 +361,7 @@ window.pageControllers.campaign = function () {
 
     const record = campaignHistory.find((item) => item.filename === filename);
     if (!record) return;
+    if (historyDetailModal && !historyDetailModal.hidden) closeCampaignDetails();
     selectedRecoveryFilename = filename;
     recoverStatus.textContent = '';
     recoverConfirm.disabled = false;
@@ -242,6 +392,61 @@ window.pageControllers.campaign = function () {
       console.error('[Campaign] Recovery failed:', error);
       recoverStatus.textContent = `Could not recover campaign: ${error.message}`;
       recoverConfirm.disabled = false;
+    }
+  }
+
+  function updateResetDescription() {
+    const descriptions = {
+      entries: 'Clears stored entries and winner selection. If entries are locked, the campaign reopens. Raid records and existing winner claim records stay.',
+      raids: 'Clears raid records only. Entries and campaign state stay.',
+      all: 'Clears entries, raids, and winner selection, returning the campaign to Idle. Title, reward, activity logs, and archived campaigns stay.',
+    };
+    const scope = resetScope?.value || '';
+    setText(
+      'campaign-reset-description',
+      descriptions[scope] || 'Choose a reset scope. Archived campaign history will be kept.',
+    );
+    if (resetConfirm) resetConfirm.disabled = !descriptions[scope] || campaignActionPending;
+  }
+
+  function openCampaignReset() {
+    if (!resetModal || !resetScope || !resetConfirm) return;
+    resetScope.value = '';
+    resetScope.disabled = false;
+    resetConfirm.disabled = true;
+    setText('campaign-reset-status', '');
+    updateResetDescription();
+    openModal(resetModal, '#campaign-reset-scope');
+  }
+
+  async function resetCampaign() {
+    const scope = resetScope?.value;
+    if (!scope || campaignActionPending || !resetConfirm || !resetScope) return;
+
+    campaignActionPending = true;
+    resetConfirm.disabled = true;
+    resetScope.disabled = true;
+    setText('campaign-reset-status', 'Resetting campaign data…');
+    updateCampaignControls(latestCampaign);
+
+    try {
+      await flushCampaignMetadata();
+      const result = await sendRemote('reset_campaign', { scope });
+      if (!result?.success) {
+        throw new Error(result?.message || 'The campaign reset was not completed.');
+      }
+
+      clearRecentWinnerDraw();
+      setText('campaign-controls-status', result.message || 'Campaign data reset.');
+      closeModal(resetModal);
+    } catch (error) {
+      console.error('[Campaign] Reset failed:', error);
+      setText('campaign-reset-status', `Could not reset campaign data: ${error.message}`);
+    } finally {
+      campaignActionPending = false;
+      resetScope.disabled = false;
+      updateResetDescription();
+      updateCampaignControls(latestCampaign);
     }
   }
 
@@ -328,6 +533,7 @@ window.pageControllers.campaign = function () {
     const primaryLabel = document.getElementById('campaign-primary-action-label');
     const draw = document.getElementById('campaign-draw-action');
     const finish = document.getElementById('campaign-finish-action');
+    const reset = document.getElementById('campaign-reset-action');
     if (!primary || !draw || !finish) return;
 
     const primaryAvailable = state === 'IDLE' || state === 'ACTIVE';
@@ -339,6 +545,7 @@ window.pageControllers.campaign = function () {
     primary.disabled = campaignActionPending || !primaryAvailable;
     draw.disabled = campaignActionPending || !drawAvailable;
     finish.disabled = campaignActionPending || !finishAvailable;
+    if (reset) reset.disabled = campaignActionPending || state === 'UNKNOWN';
 
     const hints = {
       IDLE: 'Start a campaign to open entries.',
@@ -1212,9 +1419,17 @@ window.pageControllers.campaign = function () {
   document.getElementById('campaign-finish-action')?.addEventListener('click', () => {
     runCampaignAction('finish_campaign', 'Finishing campaign', 'Campaign archived.');
   });
+  document.getElementById('campaign-reset-action')?.addEventListener('click', openCampaignReset);
+  resetScope?.addEventListener('change', updateResetDescription);
+  resetConfirm?.addEventListener('click', resetCampaign);
   document.getElementById('campaign-history-body')?.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-campaign-recover]');
-    if (button && !button.disabled) openCampaignRecovery(button.dataset.campaignRecover);
+    const button = event.target.closest('[data-campaign-details]');
+    if (button) openCampaignDetails(button.dataset.campaignDetails);
+  });
+  detailRecoverButton?.addEventListener('click', () => {
+    if (selectedDetailFilename && !detailRecoverButton.disabled) {
+      openCampaignRecovery(selectedDetailFilename);
+    }
   });
   recoverConfirm?.addEventListener('click', recoverCampaign);
 
@@ -1249,12 +1464,16 @@ window.pageControllers.campaign = function () {
       const modal = button.closest('.campaign-modal-overlay');
       if (modal === curveModal) closeModal(curveModal);
       else if (modal === settingsModal) closeModal(settingsModal);
+      else if (modal === historyDetailModal) closeCampaignDetails();
       else if (modal === recoverModal) closeModal(recoverModal);
+      else if (modal === resetModal) closeModal(resetModal);
     });
   });
-  [settingsModal, curveModal, recoverModal].forEach((modal) => {
+  [settingsModal, curveModal, historyDetailModal, recoverModal, resetModal].forEach((modal) => {
     modal?.addEventListener('click', (event) => {
-      if (event.target === modal) closeModal(modal);
+      if (event.target !== modal) return;
+      if (modal === historyDetailModal) closeCampaignDetails();
+      else closeModal(modal);
     });
   });
 
@@ -1277,7 +1496,9 @@ window.pageControllers.campaign = function () {
 
   const handleModalKeydown = (event) => {
     if (event.key !== 'Escape') return;
-    if (recoverModal && !recoverModal.hidden) closeModal(recoverModal);
+    if (resetModal && !resetModal.hidden) closeModal(resetModal);
+    else if (recoverModal && !recoverModal.hidden) closeModal(recoverModal);
+    else if (historyDetailModal && !historyDetailModal.hidden) closeCampaignDetails();
     else if (curveModal && !curveModal.hidden) closeModal(curveModal);
     else if (settingsModal && !settingsModal.hidden) closeModal(settingsModal);
   };
@@ -1290,6 +1511,7 @@ window.pageControllers.campaign = function () {
   const handlePageActivate = (event) => {
     if (event.detail?.pageId === 'campaign') publishHeader();
     else {
+      closeCampaignDetails(false);
       closeModal(recoverModal, false);
       closeModal(curveModal, false);
       closeModal(settingsModal, false);

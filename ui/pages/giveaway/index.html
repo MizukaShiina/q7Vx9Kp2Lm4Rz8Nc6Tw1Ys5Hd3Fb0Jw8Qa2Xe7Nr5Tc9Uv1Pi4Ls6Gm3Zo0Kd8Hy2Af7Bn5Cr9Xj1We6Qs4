@@ -1,364 +1,351 @@
-<section class="giveaway-shell" id="giveaway-view">
+<section class="giveaway-page giveaway-view" id="giveaway-view">
+  <div class="giveaway-topline">
+    <span class="giveaway-platform-badge">GIVEAWAY CONTROL</span>
+    <span class="giveaway-current-title" id="giveaway-current-title">Live giveaway</span>
+  </div>
 
-  <!-- <p class="giveaway-shell__description">
-    A dedicated control center for managing entries, giveaway states, and winner selection.
-  </p> -->
-
-  <div class="giveaway-stats">
-    <div class="stat-pill">
+  <div class="giveaway-stats" aria-label="Giveaway overview">
+    <article class="giveaway-stat giveaway-stat--state">
+      <span class="giveaway-stat__label">Giveaway status</span>
+      <strong><span class="giveaway-live-dot" aria-hidden="true"></span><span id="giveaway-status">Ready</span></strong>
+      <small>Current giveaway session</small>
+    </article>
+    <article class="giveaway-stat">
+      <span class="giveaway-stat__label">Entries</span>
       <strong id="giveaway-entries-count">0</strong>
-      <span>Entries</span>
-    </div>
-
-    <div class="stat-pill">
-      <strong id="giveaway-unique-count">0</strong>
-      <span>Unique</span>
-    </div>
-
-    <div class="stat-pill">
+      <small><span id="giveaway-unique-count">0</span> unique participants</small>
+    </article>
+    <article class="giveaway-stat">
+      <span class="giveaway-stat__label">Runtime</span>
       <strong id="giveaway-runtime">00:00</strong>
-      <span>Runtime</span>
-    </div>
-
-    <div class="stat-pill">
-      <strong id="giveaway-status">Ready</strong>
-      <span>Status</span>
-    </div>
-
-    <div class="stat-pill">
+      <small>Current giveaway session</small>
+    </article>
+    <article class="giveaway-stat">
+      <span class="giveaway-stat__label">Winners selected</span>
       <strong id="giveaway-winners-count">0</strong>
-      <span>Winners</span>
+      <small>Recent winner records</small>
+    </article>
+  </div>
+
+  <section class="giveaway-scheduler scheduler-stats scheduler-feature" aria-label="Scheduler overview">
+    <div class="giveaway-scheduler__heading">
+      <div>
+        <p class="giveaway-eyebrow">Automation</p>
+        <h2>Scheduler</h2>
+      </div>
+      <span class="giveaway-state-chip"><span aria-hidden="true"></span><span id="scheduler-state">IDLE</span></span>
     </div>
-  </div>
-
-  <div class="scheduler-stats scheduler-feature">
-    <div class="scheduler-stats__header">
-      <span>Scheduler</span>
+    <div class="giveaway-scheduler__stats">
+      <article class="giveaway-scheduler-stat"><span>Loop</span><strong id="scheduler-loop">#0</strong></article>
+      <article class="giveaway-scheduler-stat"><span>Completed</span><strong id="scheduler-completed">0</strong></article>
+      <article class="giveaway-scheduler-stat"><span>Runtime</span><strong id="scheduler-runtime">00:00</strong></article>
+      <article class="giveaway-scheduler-stat"><span>Mode</span><strong id="scheduler-mode">—</strong></article>
     </div>
+  </section>
 
-    <div class="scheduler-stats__pills">
-      <div class="stat-pill">
-        <strong id="scheduler-state">IDLE</strong>
-        <span>State</span>
-      </div>
-
-      <div class="stat-pill">
-        <strong id="scheduler-loop">#0</strong>
-        <span>Loop</span>
-      </div>
-
-      <div class="stat-pill">
-        <strong id="scheduler-completed">0</strong>
-        <span>Completed</span>
-      </div>
-
-      <div class="stat-pill">
-        <strong id="scheduler-runtime">00:00</strong>
-        <span>Runtime</span>
-      </div>
-
-      <div class="stat-pill">
-        <strong id="scheduler-mode">—</strong>
-        <span>Mode</span>
-      </div>
+  <section class="giveaway-lifecycle" aria-label="Giveaway progress">
+    <div class="giveaway-lifecycle__step">
+      <span class="giveaway-lifecycle__marker" id="step-idle" aria-hidden="true">01</span>
+      <div><strong>Idle</strong><small>Prepared</small></div>
     </div>
-  </div>
+    <span class="giveaway-lifecycle__connector" aria-hidden="true"></span>
+    <div class="giveaway-lifecycle__step">
+      <span class="giveaway-lifecycle__marker" id="step-started" aria-hidden="true">02</span>
+      <div><strong>Started</strong><small>Entries open</small></div>
+    </div>
+    <span class="giveaway-lifecycle__connector" aria-hidden="true"></span>
+    <div class="giveaway-lifecycle__step">
+      <span class="giveaway-lifecycle__marker" id="step-running" aria-hidden="true">03</span>
+      <div><strong>Running</strong><small>Entry pool active</small></div>
+    </div>
+    <span class="giveaway-lifecycle__connector" aria-hidden="true"></span>
+    <div class="giveaway-lifecycle__step">
+      <span class="giveaway-lifecycle__marker giveaway-lifecycle__marker--rolling" id="step-rolling" aria-hidden="true">04</span>
+      <div><strong>Rolling</strong><small>Selecting winners</small></div>
+    </div>
+  </section>
 
-  <div class="giveaway-steps">
-    <span id="step-idle" class="step-pill">IDLE</span>
-    <span id="step-started" class="step-pill">STARTED</span>
+  <section class="giveaway-card giveaway-setup-card">
+    <div class="giveaway-card__header">
+      <div>
+        <p class="giveaway-eyebrow">Giveaway setup</p>
+        <h2>Reward details</h2>
+      </div>
+      <span class="giveaway-edit-hint">Changes save automatically</span>
+    </div>
+    <div class="giveaway-fields">
+      <label class="giveaway-field" for="giveaway-title">
+        <span>Giveaway title</span>
+        <input id="giveaway-title" type="text" placeholder="Enter Giveaway Title..." />
+      </label>
+      <label class="giveaway-field" for="giveaway-reward-trigger">
+        <span>Reward</span>
+        <span class="giveaway-select-wrap">
+          <select id="giveaway-reward" class="giveaway-reward-native" tabindex="-1" aria-hidden="true">
+            <option value="Tier 1">Tier 1</option>
+            <option value="Tier 2">Tier 2</option>
+            <option value="Monthly Pass">Monthly Pass</option>
+            <option value="Battle Pass">Battle Pass</option>
+            <option value="Steam5">$5 Steam</option>
+            <option value="Steam10">$10 Steam</option>
+          </select>
+          <button class="giveaway-reward-trigger hidden" type="button" id="giveaway-reward-trigger"
+            aria-label="Reward" aria-haspopup="listbox" aria-expanded="false" aria-controls="giveaway-reward-menu">
+            <span id="giveaway-reward-label"></span>
+          </button>
+          <span class="giveaway-reward-menu hidden" id="giveaway-reward-menu" role="listbox" aria-label="Reward options"></span>
+        </span>
+      </label>
+    </div>
+  </section>
 
-    <span class="step-separator">|</span>
-
-    <span id="step-running" class="step-pill">RUNNING</span>
-    <span id="step-rolling" class="step-pill">ROLLING</span>
-
-    <span class="step-separator">|</span>
-
-    <span id="step-winner" class="step-pill">WINNER</span>
-  </div>
-
-  <div class="giveaway-title-row">
-    <label for="giveaway-title">Title</label>
-    <input id="giveaway-title" type="text" placeholder="Enter Giveaway Title..." />
-    <label for="giveaway-reward-trigger">Reward</label>
-    <span class="giveaway-select-wrap">
-      <select id="giveaway-reward" class="giveaway-reward-native" tabindex="-1" aria-hidden="true">
-        <option value="Tier 1">Tier 1</option>
-        <option value="Tier 2">Tier 2</option>
-        <option value="Monthly Pass">Monthly Pass</option>
-        <option value="Battle Pass">Battle Pass</option>
-        <option value="Steam5">$5 Steam</option>
-        <option value="Steam10">$10 Steam</option>
-      </select>
-      <button class="giveaway-reward-trigger hidden" type="button" id="giveaway-reward-trigger"
-        aria-label="Reward" aria-haspopup="listbox" aria-expanded="false" aria-controls="giveaway-reward-menu">
-        <span id="giveaway-reward-label"></span>
-      </button>
-      <div class="giveaway-reward-menu hidden" id="giveaway-reward-menu" role="listbox" aria-label="Reward options"></div>
-    </span>
-  </div>
-
-  <div class="giveaway-grid">
-
-    <div class="giveaway-left">
-    <!-- Controls -->
-    <div class="panel-card controls-card">
-      <div class="panel-card__header">
-        <div>
-          <p class="panel-label">Controls</p>
-          <h4>Main action</h4>
+  <div class="giveaway-layout">
+    <div class="giveaway-main-column">
+      <section class="giveaway-card giveaway-controls-card">
+        <div class="giveaway-card__header">
+          <div>
+            <p class="giveaway-eyebrow">Giveaway controls</p>
+            <h2>Manage the giveaway</h2>
+          </div>
+          <div class="giveaway-controls-header-actions">
+            <button class="giveaway-button giveaway-button--quiet giveaway-settings-toggle" type="button" id="giveaway-settings-toggle" aria-label="Open giveaway settings">
+              <span aria-hidden="true">⚙</span> Settings
+            </button>
+            <button class="giveaway-button giveaway-button--danger giveaway-reset-small" type="button" id="giveaway-reset">
+              Reset
+            </button>
+            <button class="giveaway-button giveaway-button--quiet giveaway-curve-toggle" type="button" id="giveaway-curve-toggle">
+              Pity curve
+            </button>
+            <span class="giveaway-count-badge">Live controls</span>
+          </div>
         </div>
-
-        <div class="giveaway-controls-actions">
-          <button class="primary-button scheduler-button scheduler-feature" type="button" id="giveaway-scheduler-action">
+        <div class="giveaway-actions">
+          <button class="giveaway-button giveaway-button--primary" type="button" id="giveaway-main-action">
+            <span aria-hidden="true">▶</span> Start Giveaway
+          </button>
+          <button class="giveaway-button giveaway-button--secondary hidden" type="button" id="giveaway-finish-action">
+            Finish Giveaway
+          </button>
+          <button class="giveaway-button giveaway-button--scheduler scheduler-button scheduler-feature" type="button" id="giveaway-scheduler-action">
             Start Scheduler
           </button>
-
-          <button class="ghost-button button-danger giveaway-reset-small" type="button" id="giveaway-reset">
-            Reset
-          </button>
-
-          <button class="ghost-button giveaway-curve-toggle" type="button" id="giveaway-curve-toggle">
-            Pity curve
-          </button>
-
-          <button class="ghost-button giveaway-settings-toggle" type="button" id="giveaway-settings-toggle" title="Giveaway settings" aria-label="Open giveaway settings">
-            ⚙
-          </button>
         </div>
-      </div>
+        <p class="giveaway-controls-note" id="giveaway-state-copy">Giveaway controls are ready.</p>
+      </section>
 
-      <div class="button-stack">
-        <button class="primary-button" type="button" id="giveaway-main-action">
-          Start Giveaway
-        </button>
-
-        <button class="primary-button hidden" type="button" id="giveaway-finish-action">
-          Finish Giveaway
-        </button>
-      </div>
-
-      <p class="muted-copy" id="giveaway-state-copy">
-        The next action will be shown here as the giveaway changes state.
-      </p>
+      <section class="giveaway-card giveaway-entries-card">
+        <div class="giveaway-card__header">
+          <div>
+            <p class="giveaway-eyebrow">Participants</p>
+            <h2>Current entries</h2>
+          </div>
+          <span class="giveaway-count-badge">Live entry pool</span>
+        </div>
+        <div class="giveaway-table-wrap">
+          <table class="giveaway-table">
+            <thead><tr><th>Participant</th><th>Weight</th><th>Odds</th></tr></thead>
+            <tbody id="giveaway-entries-body"></tbody>
+          </table>
+        </div>
+      </section>
     </div>
 
-    <!-- Winners -->
-    <div class="panel-card winners-card">
-      <div class="panel-card__header">
-        <div>
-          <p class="panel-label">Winners</p>
-          <h4>Recent winners</h4>
+    <aside class="giveaway-side-column">
+      <section class="giveaway-card giveaway-winners-card">
+        <div class="giveaway-card__header">
+          <div>
+            <p class="giveaway-eyebrow">Winner</p>
+            <h2>Recent winners</h2>
+          </div>
+          <span class="giveaway-winner-mark"><img src="./assets/logo.svg" alt="" aria-hidden="true" /></span>
         </div>
-      </div>
-    
-      <div class="table-scroll">
-        <table class="giveaway-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Claim</th>
-            </tr>
-          </thead>
-    
-          <tbody id="giveaway-winners-body"></tbody>
-        </table>
-      </div>
-    </div>
-
-
-  </div>
-
-    <!-- Activity -->
-    <div class="panel-card activity-card">
-      <div class="panel-card__header">
-        <div>
-          <p class="panel-label">Activity log</p>
-          <h4>Recent events</h4>
+        <div class="giveaway-table-wrap">
+          <table class="giveaway-table giveaway-winners-table">
+            <thead><tr><th>Name</th><th>Claim</th></tr></thead>
+            <tbody id="giveaway-winners-body"></tbody>
+          </table>
         </div>
-      </div>
+      </section>
 
-      <ul class="activity-log" id="giveaway-activity-log"></ul>
-    </div>
-
-
-    <!-- Entrants -->
-    <div class="panel-card entrants-card">
-      <div class="panel-card__header">
-        <div>
-          <p class="panel-label">Entrants</p>
-          <h4>Current entries</h4>
+      <section class="giveaway-card giveaway-activity-card">
+        <div class="giveaway-card__header">
+          <div>
+            <p class="giveaway-eyebrow">Live feed</p>
+            <h2>Recent activity</h2>
+          </div>
+          <span class="giveaway-live-label"><span aria-hidden="true"></span> LIVE</span>
         </div>
-      </div>
-
-      <div class="table-scroll">
-        <table class="giveaway-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Weight</th>
-              <th>Odds</th>
-            </tr>
-          </thead>
-
-          <tbody id="giveaway-entries-body"></tbody>
-        </table>
-      </div>
-    </div>
-
-
-  </div>
+        <ul class="giveaway-activity-list" id="giveaway-activity-log"></ul>
+      </section>
+    </aside>
   </div>
 </section>
 
-<section class="giveaway-shell giveaway-shell--history hidden" id="giveaway-history-view">
-
-  <div class="panel-card">
-    <div class="panel-card__header">
+<section class="giveaway-page giveaway-view giveaway-history-view hidden" id="giveaway-history-view">
+  <div class="giveaway-history-heading">
+    <div>
+      <p class="giveaway-eyebrow">Giveaway records</p>
+      <h1>Giveaway history</h1>
+      <p>Review saved runs, inspect their entries, or restore a previous giveaway.</p>
+    </div>
+    <span class="giveaway-history-badge" id="giveaway-history-badge">
+      <span aria-hidden="true"></span>
+      <span id="giveaway-history-badge-text">Loading archives</span>
+    </span>
+  </div>
+  <section class="giveaway-card giveaway-history-card">
+    <div class="giveaway-card__header">
       <div>
-        <p class="panel-label">Records</p>
-        <h4>Saved runs</h4>
+        <p class="giveaway-eyebrow">Archive</p>
+        <h2>Past giveaways <span class="giveaway-count-badge" id="giveaway-history-count">0</span></h2>
       </div>
-      <button class="primary-button" type="button" id="giveaway-history-recover" disabled>
-        Recover
-      </button>
+      <span class="giveaway-edit-hint">Recovery replaces the current giveaway</span>
     </div>
-    <div class="history-layout">
-      <div class="history-list-wrap">
-        <p class="history-empty hidden" id="giveaway-history-empty">No saved runs yet.</p>
-        <div class="history-list" id="giveaway-history-list"></div>
-      </div>
-      <div class="history-preview" id="giveaway-history-preview">
-        <p class="history-preview__empty">
-          Select a saved run to view its winner selection and entry data.
-        </p>
-      </div>
+    <div class="giveaway-table-wrap">
+      <table class="giveaway-table giveaway-history-table">
+        <thead>
+          <tr><th>Giveaway</th><th>Completed</th><th>Entries</th><th>Winner(s)</th><th>Prize</th><th></th></tr>
+        </thead>
+        <tbody id="giveaway-history-body">
+          <tr><td colspan="6" class="giveaway-empty-cell">Loading giveaway history…</td></tr>
+        </tbody>
+      </table>
     </div>
-  </div>
+  </section>
 </section>
 
-<div id="giveaway-roll-modal" class="giveaway-modal hidden">
-    <div class="giveaway-modal__card">
-        <h3>Roll Winner</h3>
-
-        <p id="giveaway-roll-message">
-            Are you sure you want to roll winner #1?
-        </p>
-
-        <div class="giveaway-modal__actions">
-            <button id="giveaway-roll-cancel" class="ghost-button">
-                Cancel
-            </button>
-
-            <button id="giveaway-roll-confirm" class="primary-button">
-                Roll Winner
-            </button>
+<div id="giveaway-history-detail-modal" class="giveaway-modal-overlay hidden">
+  <section class="giveaway-modal giveaway-modal--history" role="dialog" aria-modal="true" aria-labelledby="giveaway-history-detail-title" tabindex="-1">
+    <header class="giveaway-modal__header giveaway-history-detail-header">
+      <div>
+        <p class="giveaway-eyebrow">Giveaway archive</p>
+        <h2 id="giveaway-history-detail-title">Giveaway details</h2>
+        <p id="giveaway-history-detail-subtitle">Loading archived giveaway…</p>
+      </div>
+      <button class="giveaway-modal__close" type="button" id="giveaway-history-detail-close" aria-label="Close giveaway details">&times;</button>
+    </header>
+    <div class="giveaway-modal__body">
+      <p class="giveaway-history-detail-status" id="giveaway-history-detail-status" role="status" aria-live="polite">Loading archived giveaway details…</p>
+      <div class="giveaway-history-detail-stats" aria-label="Giveaway totals">
+        <span><small>Tickets</small><strong id="giveaway-detail-ticket-count">—</strong></span>
+        <span><small>Unique entrants</small><strong id="giveaway-detail-entrant-count">—</strong></span>
+        <span><small>Winners</small><strong id="giveaway-detail-winner-count">—</strong></span>
+      </div>
+      <section class="giveaway-history-detail-section">
+        <div class="giveaway-history-detail-section__heading">
+          <div><p class="giveaway-eyebrow">Results</p><h3>Winners</h3></div>
         </div>
+        <ul class="giveaway-history-winner-list" id="giveaway-detail-winners">
+          <li class="giveaway-history-empty-row">Loading winners…</li>
+        </ul>
+      </section>
+      <section class="giveaway-history-detail-section">
+        <div class="giveaway-history-detail-section__heading">
+          <div><p class="giveaway-eyebrow">Participants</p><h3>Entrants</h3></div>
+        </div>
+        <p class="giveaway-history-detail-note">Each row groups a viewer’s tickets. Historical weight and odds were not saved.</p>
+        <div class="giveaway-table-wrap giveaway-history-detail-table-wrap">
+          <table class="giveaway-table">
+            <thead><tr><th>Entrant</th><th>Tickets</th><th>Result</th></tr></thead>
+            <tbody id="giveaway-detail-entries">
+              <tr><td colspan="3" class="giveaway-empty-cell">Loading entries…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
+    <footer class="giveaway-modal__footer">
+      <button class="giveaway-button giveaway-button--quiet" type="button" data-giveaway-history-close>Close</button>
+      <button class="giveaway-button giveaway-button--primary" type="button" id="giveaway-detail-recover" disabled>Recover giveaway</button>
+    </footer>
+  </section>
 </div>
 
-<div id="giveaway-scheduler-modal" class="giveaway-modal-overlay hidden" role="dialog" aria-modal="true"
-  aria-labelledby="giveaway-scheduler-title">
-  <div class="giveaway-modal giveaway-modal--settings giveaway-modal--scheduler">
-    <div class="giveaway-modal__header">
-      <p class="panel-label">Scheduler</p>
-      <h3 id="giveaway-scheduler-title">Start Scheduler?</h3>
-    </div>
-
+<div id="giveaway-roll-modal" class="giveaway-modal-overlay hidden">
+  <section class="giveaway-modal" role="dialog" aria-modal="true" aria-labelledby="giveaway-roll-title">
+    <header class="giveaway-modal__header">
+      <p class="giveaway-eyebrow">Winner selection</p>
+      <h2 id="giveaway-roll-title">Roll winner</h2>
+    </header>
     <div class="giveaway-modal__body">
-      <p>Are you sure you want to start the scheduler with these settings?</p>
-      <div id="giveaway-scheduler-summary"></div>
+      <p id="giveaway-roll-message">Are you sure you want to roll winner #1?</p>
     </div>
+    <footer class="giveaway-modal__footer">
+      <button id="giveaway-roll-cancel" class="giveaway-button giveaway-button--quiet" type="button">Cancel</button>
+      <button id="giveaway-roll-confirm" class="giveaway-button giveaway-button--primary" type="button">Roll Winner</button>
+    </footer>
+  </section>
+</div>
 
-    <div class="giveaway-modal__footer">
-      <button id="giveaway-scheduler-cancel" class="ghost-button" type="button">Cancel</button>
-      <button id="giveaway-scheduler-confirm" class="primary-button" type="button">Start Scheduler</button>
+<div id="giveaway-scheduler-modal" class="giveaway-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="giveaway-scheduler-title">
+  <section class="giveaway-modal giveaway-modal--scheduler">
+    <header class="giveaway-modal__header">
+      <p class="giveaway-eyebrow">Automation</p>
+      <h2 id="giveaway-scheduler-title">Start scheduler?</h2>
+    </header>
+    <div class="giveaway-modal__body">
+      <p>Start the giveaway scheduler with these settings?</p>
+      <div class="giveaway-scheduler-summary" id="giveaway-scheduler-summary"></div>
     </div>
-  </div>
+    <footer class="giveaway-modal__footer">
+      <button id="giveaway-scheduler-cancel" class="giveaway-button giveaway-button--quiet" type="button">Cancel</button>
+      <button id="giveaway-scheduler-confirm" class="giveaway-button giveaway-button--primary" type="button">Start Scheduler</button>
+    </footer>
+  </section>
 </div>
 
 <div id="giveaway-settings-modal" class="giveaway-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="giveaway-settings-title">
-    <div class="giveaway-modal giveaway-modal--settings">
-        <div class="giveaway-modal__header">
-            <p class="panel-label">Settings</p>
-            <h3 id="giveaway-settings-title">Giveaway settings</h3>
-        </div>
-
-        <div class="giveaway-modal__body">
-            <div id="giveaway-settings-fields" class="giveaway-settings-fields">
-                Giveaway settings will render here.
-            </div>
-        </div>
-
-        <div class="giveaway-modal__footer">
-            <button id="giveaway-settings-close" class="ghost-button" type="button">
-                Close
-            </button>
-
-            <button id="giveaway-settings-save" class="primary-button" type="button">
-                Save
-            </button>
-        </div>
+  <section class="giveaway-modal giveaway-modal--settings">
+    <header class="giveaway-modal__header">
+      <p class="giveaway-eyebrow">Configuration</p>
+      <h2 id="giveaway-settings-title">Giveaway settings</h2>
+    </header>
+    <div class="giveaway-modal__body">
+      <div id="giveaway-settings-fields" class="giveaway-settings-fields">
+        Giveaway settings will render here.
+      </div>
     </div>
+    <footer class="giveaway-modal__footer">
+      <button id="giveaway-settings-close" class="giveaway-button giveaway-button--quiet" type="button">Close</button>
+      <button id="giveaway-settings-save" class="giveaway-button giveaway-button--primary" type="button">Save</button>
+    </footer>
+  </section>
 </div>
 
 <div id="giveaway-pity-curve-modal" class="giveaway-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="giveaway-pity-curve-title" aria-describedby="giveaway-pity-curve-description">
-  <div class="giveaway-modal giveaway-modal--curve">
-    <div class="giveaway-modal__header">
-      <p class="panel-label">Giveaway weights</p>
-      <h3 id="giveaway-pity-curve-title">Pity curve</h3>
-    </div>
-
+  <section class="giveaway-modal giveaway-modal--curve">
+    <header class="giveaway-modal__header">
+      <p class="giveaway-eyebrow">Entry weighting</p>
+      <h2 id="giveaway-pity-curve-title">Pity curve</h2>
+    </header>
     <div class="giveaway-modal__body">
       <div class="pity-curve-settings" aria-label="Pity settings">
-        <label class="pity-curve-field">
-          <span>Hard pity</span>
-          <input id="pity-hard-pity" type="number" min="1" step="1" inputmode="numeric" />
-        </label>
-        <label class="pity-curve-field">
-          <span>Curve exponent</span>
-          <input id="pity-curve-exponent" type="number" min="0" step="any" inputmode="decimal" />
-        </label>
-        <label class="pity-curve-field">
-          <span>Curve scale</span>
-          <input id="pity-curve-scale" type="number" min="0" step="any" inputmode="decimal" />
-        </label>
-        <label class="pity-curve-field">
-          <span>Max weight</span>
-          <input id="pity-max-weight" type="number" min="0.000001" step="any" inputmode="decimal" />
-        </label>
+        <label class="pity-curve-field"><span>Hard pity</span><input id="pity-hard-pity" type="number" min="1" step="1" inputmode="numeric" /></label>
+        <label class="pity-curve-field"><span>Curve exponent</span><input id="pity-curve-exponent" type="number" min="0" step="any" inputmode="decimal" /></label>
+        <label class="pity-curve-field"><span>Curve scale</span><input id="pity-curve-scale" type="number" min="0" step="any" inputmode="decimal" /></label>
+        <label class="pity-curve-field"><span>Max weight</span><input id="pity-max-weight" type="number" min="0.000001" step="any" inputmode="decimal" /></label>
       </div>
-
       <div class="pity-preview-settings">
         <label class="pity-curve-field">
           <span>Subscriber tier</span>
           <select id="pity-preview-tier">
-            <option value="0">None</option>
-            <option value="1">Tier 1</option>
-            <option value="2">Tier 2</option>
-            <option value="3">Tier 3</option>
-            <option value="4">Prime</option>
+            <option value="0">None</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Prime</option>
           </select>
         </label>
-        <label class="pity-curve-field">
-          <span>Tickets</span>
-          <input id="pity-preview-tickets" type="number" min="1" step="1" value="1" inputmode="numeric" />
-        </label>
+        <label class="pity-curve-field"><span>Tickets</span><input id="pity-preview-tickets" type="number" min="1" step="1" value="1" inputmode="numeric" /></label>
       </div>
-
       <svg id="giveaway-pity-curve-chart" class="giveaway-pity-curve-chart" viewBox="0 0 720 420" role="img" aria-label="Effective selection weight by pity count"></svg>
       <p class="giveaway-pity-curve-description" id="giveaway-pity-curve-description">
         Preview of one entrant's effective weight. The configured cap is applied after the selected tier multiplier and ticket count.
       </p>
       <p class="giveaway-pity-curve-status" id="giveaway-pity-curve-status" aria-live="polite"></p>
     </div>
-
-    <div class="giveaway-modal__footer">
-      <button id="giveaway-pity-curve-close" class="ghost-button" type="button">Cancel</button>
-      <button id="giveaway-pity-curve-save" class="primary-button" type="button">Save changes</button>
-    </div>
-  </div>
+    <footer class="giveaway-modal__footer">
+      <button id="giveaway-pity-curve-close" class="giveaway-button giveaway-button--quiet" type="button">Cancel</button>
+      <button id="giveaway-pity-curve-save" class="giveaway-button giveaway-button--primary" type="button">Save changes</button>
+    </footer>
+  </section>
 </div>
 
 <script src="script.js"></script>

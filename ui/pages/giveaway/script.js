@@ -111,7 +111,15 @@ window.pageControllers.giveaway = function () {
     const resetButton = document.getElementById('giveaway-reset');
   const mainView = document.getElementById('giveaway-view');
   const historyView = document.getElementById('giveaway-history-view');
-    const historyRecover = document.getElementById('giveaway-history-recover');
+    const historyBody = document.getElementById('giveaway-history-body');
+    const historyCount = document.getElementById('giveaway-history-count');
+    const historyBadgeText = document.getElementById('giveaway-history-badge-text');
+    const historyDetailModal = document.getElementById('giveaway-history-detail-modal');
+    const historyDetailClose = document.getElementById('giveaway-history-detail-close');
+    const historyDetailRecover = document.getElementById('giveaway-detail-recover');
+    const historyDetailStatus = document.getElementById('giveaway-history-detail-status');
+    const historyDetailEntries = document.getElementById('giveaway-detail-entries');
+    const historyDetailWinners = document.getElementById('giveaway-detail-winners');
   const entriesCount = document.getElementById('giveaway-entries-count');
   const uniqueCount = document.getElementById('giveaway-unique-count');
   const runtime = document.getElementById('giveaway-runtime');
@@ -156,8 +164,9 @@ window.pageControllers.giveaway = function () {
 
     let toastTimeout = null;
 
-    // Id of the history record currently shown in the preview (if any).
-    let selectedHistoryId = null;
+    let historyDetailFilename = null;
+    let historyDetailRequest = 0;
+    let historyDetailTrigger = null;
 
     const rewardWrap = giveawayReward.closest('.giveaway-select-wrap');
     const rewardTrigger = document.getElementById('giveaway-reward-trigger');
@@ -788,14 +797,12 @@ window.pageControllers.giveaway = function () {
         const stepStarted = document.getElementById("step-started");
         const stepRunning = document.getElementById("step-running");
         const stepRolling = document.getElementById("step-rolling");
-        const stepWinner = document.getElementById("step-winner");
       // Clear all beams
       [
           stepIdle,
           stepStarted,
           stepRunning,
-          stepRolling,
-          stepWinner
+          stepRolling
       ].forEach(el => el?.classList.remove("is-active"));
 
       // Status group
@@ -812,11 +819,6 @@ window.pageControllers.giveaway = function () {
           stepRolling?.classList.add("is-active");
       }
 
-      // Winner group
-      if ((runtimeState.gw_winners_count || 0) > 0) {
-          stepWinner?.classList.add("is-active");
-      }
-
       const recentWinners = cacheState.recent_winners || [];
 
       updateWinnersTable(recentWinners);
@@ -830,6 +832,8 @@ window.pageControllers.giveaway = function () {
       const winners = runtimeState.gw_winners_count || 0;
       const title = runtimeState.gw_title || "";
       const prize = runtimeState.gw_prize || "";
+      const currentTitle = document.getElementById('giveaway-current-title');
+      if (currentTitle) currentTitle.textContent = title || 'Untitled giveaway';
 
       if (!titleDirty) {
           giveawayTitle.value = title;
@@ -961,7 +965,7 @@ window.pageControllers.giveaway = function () {
   window.pageControllers.__giveawayHistoryBridgeHandler =
     handleGiveawayHistoryPush;
 
-  // Small HTML escape helpers so record titles/usernames can't break layouts.
+  // Small HTML escape helpers so archive data cannot break the history tables.
     const escapeHtml = (value) =>
       String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -983,124 +987,37 @@ window.pageControllers.giveaway = function () {
       );
     }
 
-        function updateHistoryRecoverButton() {
-            const records = getHistoryRecords();
-            const selectedRecord = records.find(
-                (record) => String(record.id || record.timestamp || '') === selectedHistoryId
-            );
-
-            if (historyRecover) {
-                historyRecover.disabled = !selectedRecord?.filename;
-            }
-        }
-
-        async function recoverSelectedHistory() {
-            const records = getHistoryRecords();
-            const selectedRecord = records.find(
-                (record) => String(record.id || record.timestamp || '') === selectedHistoryId
-            );
-
-            if (!selectedRecord?.filename) {
-                return;
-            }
-
-            if (!window.connection || !window.connection.isConnected()) {
-                showToast('Not connected to server.', 'warning');
-                return;
-            }
-
-            const bridge = window.connection.getBridge();
-            const response = await bridge.sendWithResponse('recover_from_history', {
-                history_filename: selectedRecord.filename,
-            });
-
-            if (response.ok) {
-                showToast('Giveaway recovered.', 'info');
-            } else {
-                showToast(`Failed to recover giveaway: ${response.error}`, 'warning');
-            }
-        }
-
-    function renderHistoryPreview(record) {
-      const previewEl = document.getElementById('giveaway-history-preview');
-      if (!previewEl) return;
-
-      const winners = Array.isArray(record.winners) ? record.winners : [];
-      const entrants = Array.isArray(record.entrants) ? record.entrants : [];
-
-      const winnerItems = winners.length
-        ? winners
-            .map((w) => {
-              const name = (w && (w.username || w.name)) || 'Unknown';
-              return `<li class="history-winner">${escapeHtml(name)}</li>`;
-            })
-            .join('')
-        : '<li class="history-winner">None</li>';
-
-      const entrantItems = entrants.length
-        ? entrants
-            .map((e) => {
-              // entrants is a flat array of usernames; keep a fallback in case
-              // an entry ever arrives as { id, username }.
-              const label =
-                e && typeof e === 'object'
-                  ? e.username || e.name || String(e.id ?? '')
-                  : String(e);
-              return `<li class="history-entrant">${escapeHtml(label)}</li>`;
-            })
-            .join('')
-        : '<li class="history-entrant">No entrants.</li>';
-
-      previewEl.innerHTML = `
-        <div class="history-preview__body">
-          <h4 class="history-preview__title">${escapeHtml(record.title || 'Untitled')}</h4>
-
-          <div class="history-preview__meta">
-            <p><strong>Date</strong> <span>${escapeHtml(record.timestamp || '—')}</span></p>
-            <p><strong>Filename</strong> <span>${escapeHtml(record.filename || '—')}</span></p>
-            <p><strong>Prize</strong> <span>${escapeHtml(record.prize || '—')}</span></p>
-          </div>
-
-          <p class="history-preview__label">Winners</p>
-          <ul class="history-winners-list">${winnerItems}</ul>
-
-          <p class="history-preview__label">Entrants</p>
-          <ul class="history-entrants-list">${entrantItems}</ul>
-        </div>
-      `;
+    function formatHistoryCount(value) {
+      const count = Number(value);
+      return Number.isFinite(count) ? count.toLocaleString() : '0';
     }
 
-    function selectHistoryRecord(id) {
-      const records = getHistoryRecords();
-      const record = records.find(
-        (r) => String(r.id || r.timestamp || '') === String(id)
-      );
-      if (!record) return;
+    function formatHistoryTimestamp(value) {
+      const timestamp = String(value || '');
+      const parts = timestamp.match(/^(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})$/);
+      const date = parts
+        ? new Date(
+            Number(parts[1]),
+            Number(parts[2]) - 1,
+            Number(parts[3]),
+            Number(parts[4]),
+            Number(parts[5]),
+            Number(parts[6])
+          )
+        : new Date(timestamp);
 
-      selectedHistoryId = String(record.id || record.timestamp || '');
-      renderHistoryPreview(record);
-    updateHistoryRecoverButton();
-
-      // Reflect the selection instantly by flipping classes on the existing
-      // buttons — no list rebuild needed, the cached id already knows which
-      // entry is active (no waiting for the next server push).
-      const listEl = document.getElementById('giveaway-history-list');
-      if (listEl) {
-        Array.from(listEl.querySelectorAll('.history-list__item')).forEach(
-          (btn) => {
-            btn.classList.toggle(
-              'is-active',
-              btn.dataset.historyId === selectedHistoryId
-            );
-          }
-        );
-      }
+      if (!Number.isFinite(date.getTime())) return timestamp || '—';
+      return new Intl.DateTimeFormat(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      }).format(date);
     }
 
     function renderHistoryList() {
-      const listEl = document.getElementById('giveaway-history-list');
-      const emptyEl = document.getElementById('giveaway-history-empty');
-      if (!listEl) return;
+      if (!historyBody) return;
 
       const records = getHistoryRecords();
       const sorted = [...records].sort((a, b) =>
@@ -1109,42 +1026,259 @@ window.pageControllers.giveaway = function () {
         )
       );
 
-      emptyEl?.classList.toggle('hidden', sorted.length > 0);
+      if (historyCount) {
+        historyCount.textContent = formatHistoryCount(sorted.length);
+      }
+      if (historyBadgeText) {
+        historyBadgeText.textContent = `${formatHistoryCount(sorted.length)} archived`;
+      }
 
-      listEl.innerHTML = sorted
+      if (!sorted.length) {
+        historyBody.innerHTML =
+          '<tr><td colspan="6" class="giveaway-empty-cell">No saved giveaways yet.</td></tr>';
+        return;
+      }
+
+      historyBody.innerHTML = sorted
         .map((record) => {
-          const id = String(record.id || record.timestamp || '');
-          const active = id && id === selectedHistoryId ? ' is-active' : '';
-          const date = escapeHtml(record.timestamp || '');
+          const winners = Array.isArray(record.winners)
+            ? record.winners
+                .map((winner) =>
+                  winner && typeof winner === 'object'
+                    ? winner.username || winner.name || ''
+                    : String(winner || '')
+                )
+                .filter(Boolean)
+                .join(', ')
+            : '';
+          const filename = String(record.filename || '');
+          const entryCount = Number(record.entry_count);
+          const entrantsCount = Array.isArray(record.entrants)
+            ? record.entrants.length
+            : null;
+          const ticketLabel = Number.isFinite(entryCount)
+            ? formatHistoryCount(entryCount)
+            : '—';
+          const title = record.title || 'Untitled giveaway';
+
           return `
-            <button type="button" class="history-list__item${active}" data-history-id="${escapeAttr(id)}">
-              <span class="history-list__item-title">${escapeHtml(record.title || id || 'Untitled')}</span>
-              ${date ? `<span class="history-list__item-date">${date}</span>` : ''}
-            </button>
+            <tr>
+              <td><span class="giveaway-history-title"><strong>${escapeHtml(title)}</strong><small>Archived</small></span></td>
+              <td>${escapeHtml(formatHistoryTimestamp(record.timestamp))}</td>
+              <td>${ticketLabel}${entrantsCount === null ? '' : `<small class="giveaway-history-subcount">${formatHistoryCount(entrantsCount)} unique</small>`}</td>
+              <td>${escapeHtml(winners || 'No winner')}</td>
+              <td>${escapeHtml(record.prize || '—')}</td>
+              <td><button class="giveaway-text-button giveaway-history-details-button" type="button" data-giveaway-details="${escapeAttr(filename)}" ${filename ? '' : 'disabled'}>Details</button></td>
+            </tr>
           `;
         })
         .join('');
+    }
 
-      Array.from(listEl.querySelectorAll('button')).forEach((btn) => {
-        btn.addEventListener('click', () =>
-          selectHistoryRecord(btn.dataset.historyId)
-        );
+    function setHistoryDetailStatus(message) {
+      if (historyDetailStatus) historyDetailStatus.textContent = message;
+    }
+
+    function normalizeArchiveId(value) {
+      return value === null || value === undefined ? '' : String(value);
+    }
+
+    function getArchiveEntryIds(entry) {
+      if (!entry || typeof entry !== 'object') return [];
+      return ['mb_id', 'user_id', 'twitch_id', 'id']
+        .map((key) => normalizeArchiveId(entry[key]))
+        .filter(Boolean);
+    }
+
+    function renderGiveawayHistoryDetail(record, detail) {
+      const entries = detail.entries;
+      const winners = detail.winners;
+      const entrantGroups = new Map();
+      const nameById = new Map();
+
+      entries.forEach((entry, index) => {
+        const isObject = entry && typeof entry === 'object';
+        const username = isObject
+          ? String(entry.username || entry.name || '')
+          : String(entry || '');
+        const identifiers = getArchiveEntryIds(entry);
+        const primaryId = identifiers[0];
+        const key = primaryId
+          ? `id:${primaryId}`
+          : username
+            ? `name:${username.toLowerCase()}`
+            : `row:${index}`;
+        let group = entrantGroups.get(key);
+        if (!group) {
+          group = { username: username || 'Unknown entrant', tickets: 0, ids: new Set() };
+          entrantGroups.set(key, group);
+        } else if (group.username === 'Unknown entrant' && username) {
+          group.username = username;
+        }
+        group.tickets += 1;
+        identifiers.forEach((id) => {
+          group.ids.add(id);
+          if (username && !nameById.has(id)) nameById.set(id, username);
+        });
       });
 
-      // Drop the preview if the selected record is no longer present.
-      if (
-        selectedHistoryId &&
-        !sorted.some((r) => String(r.id || r.timestamp || '') === selectedHistoryId)
-      ) {
-        const previewEl = document.getElementById('giveaway-history-preview');
-        if (previewEl) {
-          previewEl.innerHTML =
-            '<p class="history-preview__empty">Select a saved run to view its winner selection and entry data.</p>';
+      const winnerIds = new Set();
+      const winnerNames = winners.map((winner) => {
+        if (winner && typeof winner === 'object') {
+          const ids = getArchiveEntryIds(winner);
+          ids.forEach((id) => winnerIds.add(id));
+          const name = winner.username || winner.name;
+          if (name) return String(name);
+          return ids.map((id) => nameById.get(id)).find(Boolean) || 'Unknown winner';
         }
-                selectedHistoryId = null;
+        const id = normalizeArchiveId(winner);
+        if (id) winnerIds.add(id);
+        return nameById.get(id) || id || 'Unknown winner';
+      });
+
+      const title = record.title || detail.title || 'Untitled giveaway';
+      const timestamp = detail.timestamp || record.timestamp || '—';
+      const prize = detail.prize || record.prize || '—';
+      document.getElementById('giveaway-history-detail-title').textContent = title;
+      document.getElementById('giveaway-history-detail-subtitle').textContent =
+        `${timestamp} · ${prize}`;
+      document.getElementById('giveaway-detail-ticket-count').textContent =
+        formatHistoryCount(Number.isFinite(Number(detail.entry_count)) ? detail.entry_count : entries.length);
+      document.getElementById('giveaway-detail-entrant-count').textContent =
+        formatHistoryCount(entrantGroups.size);
+      document.getElementById('giveaway-detail-winner-count').textContent =
+        formatHistoryCount(winners.length);
+
+      if (historyDetailWinners) {
+        historyDetailWinners.innerHTML = winnerNames.length
+          ? winnerNames
+              .map((name) => `<li class="giveaway-history-winner">${escapeHtml(name)}</li>`)
+              .join('')
+          : '<li class="giveaway-history-empty-row">No winners recorded.</li>';
       }
 
-            updateHistoryRecoverButton();
+      if (historyDetailEntries) {
+        const rows = [...entrantGroups.values()];
+        historyDetailEntries.innerHTML = rows.length
+          ? rows
+              .map((entrant) => {
+                const isWinner = [...entrant.ids].some((id) => winnerIds.has(id));
+                return `
+                  <tr>
+                    <td>${escapeHtml(entrant.username)}</td>
+                    <td>${formatHistoryCount(entrant.tickets)}</td>
+                    <td><span class="giveaway-history-result${isWinner ? ' is-winner' : ''}">${isWinner ? 'Winner' : 'Entered'}</span></td>
+                  </tr>
+                `;
+              })
+              .join('')
+          : '<tr><td colspan="3" class="giveaway-empty-cell">No entrants recorded.</td></tr>';
+      }
+
+      setHistoryDetailStatus('');
+    }
+
+    function closeGiveawayHistoryDetail(restoreFocus = true) {
+      historyDetailFilename = null;
+      historyDetailRequest += 1;
+      historyDetailModal?.classList.add('hidden');
+      if (restoreFocus && historyDetailTrigger?.isConnected) historyDetailTrigger.focus();
+      historyDetailTrigger = null;
+    }
+
+    async function openGiveawayHistoryDetail(filename, trigger) {
+      if (!filename || !historyDetailModal) return;
+
+      const record = getHistoryRecords().find((item) => item.filename === filename);
+      if (!record) return;
+
+      historyDetailFilename = filename;
+      historyDetailTrigger = trigger;
+      const requestId = ++historyDetailRequest;
+      document.getElementById('giveaway-history-detail-title').textContent =
+        record.title || 'Untitled giveaway';
+      document.getElementById('giveaway-history-detail-subtitle').textContent =
+        'Loading archived giveaway…';
+      setHistoryDetailStatus('Loading archived giveaway details…');
+      document.getElementById('giveaway-detail-ticket-count').textContent = '—';
+      document.getElementById('giveaway-detail-entrant-count').textContent = '—';
+      document.getElementById('giveaway-detail-winner-count').textContent = '—';
+      if (historyDetailWinners) {
+        historyDetailWinners.innerHTML =
+          '<li class="giveaway-history-empty-row">Loading winners…</li>';
+      }
+      if (historyDetailEntries) {
+        historyDetailEntries.innerHTML =
+          '<tr><td colspan="3" class="giveaway-empty-cell">Loading entries…</td></tr>';
+      }
+      if (historyDetailRecover) historyDetailRecover.disabled = true;
+      historyDetailModal.classList.remove('hidden');
+      historyDetailClose?.focus();
+
+      try {
+        const connection = window.connection;
+        const bridge = connection?.getBridge?.();
+        if (!bridge || !connection.isConnected()) {
+          throw new Error('Not connected to the bot server.');
+        }
+
+        const response = await bridge.sendWithResponse(
+          'get_giveaway_history_detail',
+          { filename }
+        );
+        if (!response?.ok) {
+          throw new Error(response?.error || 'The archive request was rejected.');
+        }
+
+        let detail = response.result;
+        if (detail && typeof detail === 'object' && Object.prototype.hasOwnProperty.call(detail, 'ok')) {
+          if (!detail.ok) {
+            throw new Error(detail.error || 'The archive could not be loaded.');
+          }
+          detail = detail.result;
+        }
+        if (!detail || !Array.isArray(detail.entries) || !Array.isArray(detail.winners)) {
+          throw new Error('The archived giveaway has an invalid format.');
+        }
+        if (requestId !== historyDetailRequest || historyDetailFilename !== filename) return;
+
+        renderGiveawayHistoryDetail(record, detail);
+        if (historyDetailRecover) historyDetailRecover.disabled = false;
+      } catch (error) {
+        if (requestId !== historyDetailRequest || historyDetailFilename !== filename) return;
+        console.error('[Giveaway] Archive detail load failed:', error);
+        setHistoryDetailStatus(`Could not load giveaway details: ${error.message}`);
+      }
+    }
+
+    async function recoverGiveawayHistory() {
+      if (!historyDetailFilename || !historyDetailRecover) return;
+
+      historyDetailRecover.disabled = true;
+      setHistoryDetailStatus('Recovering archived giveaway…');
+      try {
+        const connection = window.connection;
+        const bridge = connection?.getBridge?.();
+        if (!bridge || !connection.isConnected()) {
+          throw new Error('Not connected to the bot server.');
+        }
+
+        const response = await bridge.sendWithResponse('recover_from_history', {
+          history_filename: historyDetailFilename,
+        });
+        if (!response?.ok || response.result === false) {
+          throw new Error(response?.error || 'The giveaway could not be recovered.');
+        }
+
+        closeGiveawayHistoryDetail(false);
+        showToast('Giveaway recovered.', 'info');
+        toggleHistory(false);
+        document.getElementById('giveaway-history-toggle')?.focus();
+      } catch (error) {
+        console.error('[Giveaway] Archive recovery failed:', error);
+        setHistoryDetailStatus(`Could not recover giveaway: ${error.message}`);
+        historyDetailRecover.disabled = false;
+      }
     }
 
   function toggleHistory(showHistory) {
@@ -1161,7 +1295,23 @@ window.pageControllers.giveaway = function () {
     }
   }
 
-    historyRecover?.addEventListener('click', recoverSelectedHistory);
+    historyBody?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-giveaway-details]');
+      if (button) {
+        openGiveawayHistoryDetail(button.dataset.giveawayDetails, button);
+      }
+    });
+    historyDetailClose?.addEventListener('click', () => closeGiveawayHistoryDetail());
+    historyDetailModal?.addEventListener('click', (event) => {
+      if (event.target === historyDetailModal) closeGiveawayHistoryDetail();
+    });
+    historyDetailModal?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeGiveawayHistoryDetail();
+    });
+    document.querySelectorAll('[data-giveaway-history-close]').forEach((button) => {
+      button.addEventListener('click', () => closeGiveawayHistoryDetail());
+    });
+    historyDetailRecover?.addEventListener('click', recoverGiveawayHistory);
 
   // Reset button - sends command to server
     resetButton.addEventListener('click', () => {
@@ -1225,6 +1375,8 @@ window.pageControllers.giveaway = function () {
                     claimLabel = "Pending 🟡";
                 } else if (winner.claim === "claimed") {
                     claimLabel = "Claimed 🔵";
+                } else if (winner.claim === "sent") {
+                    claimLabel = "Sent ⚪";
                 } else if (winner.claim === "delivered") {
                     claimLabel = "Delivered 🟢";
                 } else if (winner.claim === "voided") {
@@ -1259,6 +1411,7 @@ window.pageControllers.giveaway = function () {
             if (successMessage) {
                 showToast(successMessage, successTone);
             }
+            return response.result;
         } else {
             showToast(`Failed: ${response.error}`, "warning");
         }
@@ -1272,12 +1425,26 @@ window.pageControllers.giveaway = function () {
         mainAction.textContent = "Rolling…";
         showToast(pendingMessage, "info", 0);
         try {
-            await sendGiveawayCommand(
+            const winnerMbId = await sendGiveawayCommand(
                 "roll_winner",
-                successMessage,
+                null,
                 ROLL_TIMEOUT,
                 "success"
             );
+            if (winnerMbId === undefined) return;
+            if (winnerMbId === null) {
+                showToast("No winner details were returned. The roll may have failed or been skipped.", "warning");
+                return;
+            }
+
+            const entries = window.state?.runtime?.gw_entries_list || [];
+            const winner = entries.find(
+                (entry) => String(entry.mb_id) === String(winnerMbId)
+            );
+            const message = winner?.username
+                ? `${successMessage} ${winner.username}`
+                : successMessage;
+            showToast(message, "success");
         } catch (error) {
             console.error("[Giveaway] Winner roll failed:", error);
             const errorMessage = error instanceof Error ? error.message : String(error);
