@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11131a">
+  <title>Giveaway StreamView Slot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="stage">
+    <div id="floor" aria-hidden="true"></div>
+
+    <section id="scene" aria-label="Giveaway reveal">
+      <div id="sway">
+        <div id="shaker">
+          <div id="machine" data-state="idle">
+            <div id="halo" aria-hidden="true">
+              <div class="rays"></div>
+              <div class="ring r1"></div>
+              <div class="ring r2"></div>
+              <i class="sp" style="--x:-330px;--y:-300px;--d:0s"></i>
+              <i class="sp" style="--x:310px;--y:-340px;--d:1.2s"></i>
+              <i class="sp" style="--x:-360px;--y:40px;--d:2.1s"></i>
+              <i class="sp" style="--x:350px;--y:90px;--d:.7s"></i>
+              <i class="sp" style="--x:-300px;--y:330px;--d:3s"></i>
+              <i class="sp" style="--x:320px;--y:370px;--d:1.8s"></i>
+              <i class="sp" style="--x:-290px;--y:-110px;--d:2.6s"></i>
+              <i class="sp" style="--x:290px;--y:-150px;--d:3.4s"></i>
+            </div>
+
+            <!-- <div id="logo"><img src="../../../../../assets/logo.svg" alt=""></div> -->
+            <div class="side left" aria-hidden="true"></div>
+            <div class="side right" aria-hidden="true"></div>
+
+            <div class="front">
+              <div class="crown" aria-hidden="true">
+                <i style="--i:0"><b></b></i>
+                <i style="--i:1"><b></b></i>
+                <i style="--i:2"><b></b></i>
+                <i style="--i:3"><b></b></i>
+                <i style="--i:4"><b></b></i>
+              </div>
+
+              <div class="bezel">
+                <div class="gems" id="bulbs" aria-hidden="true"><u></u><u></u><u></u><u></u></div>
+                <div class="window" id="window" aria-label="Spinning participant names">
+                  <div class="reel" id="reel"></div>
+                  <div class="band" aria-hidden="true"></div>
+                  <div class="streaks" aria-hidden="true"></div>
+                  <div class="shade" aria-hidden="true"></div>
+                  <div class="glass" aria-hidden="true"></div>
+                  <div class="beam" aria-hidden="true"></div>
+                  <div class="flash" aria-hidden="true"></div>
+                </div>
+              </div>
+
+              <div class="deck" aria-hidden="true">
+                <div class="core"><i><b></b></i></div>
+                <div class="rule"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <canvas id="fx" width="1920" height="1080" aria-hidden="true"></canvas>
+  </main>
+
+  <aside id="dev" aria-label="Development controls">
+    <strong id="devState">idle</strong>
+    <button id="bStart" type="button">Start spin (S)</button>
+    <button id="bReveal" type="button">Reveal winner (W)</button>
+    <button id="bIdle" type="button">Return to idle (I)</button>
+    <button id="bReset" type="button">Reset (R)</button>
+  </aside>
+
+  <script src="config.js"></script>
+  <script src="effects.js"></script>
+  <script src="reel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

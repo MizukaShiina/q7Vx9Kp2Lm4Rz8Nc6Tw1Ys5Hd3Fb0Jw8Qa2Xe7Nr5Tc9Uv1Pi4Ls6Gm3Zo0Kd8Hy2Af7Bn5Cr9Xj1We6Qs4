@@ -296,7 +296,7 @@ export async function resolveBotUrl() {
   }
 
   // Production VPS: use it when reachable, otherwise discover a local endpoint.
-  const VPS_URL = 'ws://52.64.100.132:61000';
+  const VPS_URL = 'wss://ui.drinst.com';
 
   if (await probeWs(VPS_URL)) {
     return VPS_URL;

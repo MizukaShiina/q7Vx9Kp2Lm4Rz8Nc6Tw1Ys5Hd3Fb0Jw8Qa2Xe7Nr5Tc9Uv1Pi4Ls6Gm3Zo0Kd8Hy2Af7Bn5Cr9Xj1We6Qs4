@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Giveaway StreamView</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="stream-view">
+    <header class="stream-header">
+      <div>
+        <p class="eyebrow">GIVEAWAY STREAM VIEW</p>
+        <h1 id="giveaway-title">Live giveaway</h1>
+      </div>
+      <div class="state-chip" id="giveaway-state">WAITING</div>
+    </header>
+
+    <div class="stream-layout">
+      <div class="stream-main-column">
+        <section class="stream-panel slot-panel">
+          <header class="panel-header">
+            <div>
+              <p class="eyebrow">Winner draw</p>
+              <h2 id="giveaway-prize">Waiting for reward</h2>
+            </div>
+            <span class="panel-state" id="slot-state">READY</span>
+          </header>
+          <iframe
+            class="slot-frame"
+            src="./roll/index.html?obs=1"
+            title="Giveaway slot machine"
+            allow="autoplay"
+          ></iframe>
+        </section>
+
+        <section class="stream-panel controls-panel">
+          <header class="panel-header">
+            <div>
+              <p class="eyebrow">Giveaway controls</p>
+              <h2>Manage draw</h2>
+            </div>
+            <span class="preview-label">CONTROL PANEL</span>
+          </header>
+          <div class="control-buttons" aria-label="Giveaway controls">
+            <button class="control-button control-button--quiet" type="button" data-action="start" disabled>Start</button>
+            <button class="control-button control-button--quiet" type="button" data-action="lock" disabled>Lock entries</button>
+            <button class="control-button control-button--primary" type="button" data-action="roll" disabled>Roll winner</button>
+            <button class="control-button control-button--quiet" type="button" data-action="finish" disabled>Finish</button>
+            <button class="control-button control-button--danger" type="button" data-action="reset" disabled>Reset</button>
+            <button class="control-button control-button--quiet" type="button" data-action="pity-curve" disabled>Pity curve</button>
+          </div>
+        </section>
+
+        <section class="stream-panel winner-panel">
+          <div class="winner-heading">
+            <div>
+              <p class="eyebrow">Selected participant</p>
+              <h2>Winner</h2>
+            </div>
+            <span class="winner-status">SELECTED</span>
+          </div>
+          <strong class="winner-name" id="winner-name">Waiting for winner</strong>
+        </section>
+      </div>
+
+      <section class="stream-panel entrants-panel">
+        <header class="panel-header">
+          <div>
+            <p class="eyebrow">Live entry pool</p>
+            <h2>Entrants</h2>
+          </div>
+          <span class="panel-count" id="entrant-count">0</span>
+        </header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Participant</th><th>Weight</th><th>Odds</th></tr></thead>
+            <tbody id="entrants-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div class="confirmation-backdrop hidden" id="confirmation-modal">
+    <section class="confirmation-panel" role="dialog" aria-modal="true" aria-labelledby="confirmation-title">
+      <p class="eyebrow">Confirm action</p>
+      <h2 id="confirmation-title"></h2>
+      <p class="confirmation-message" id="confirmation-message"></p>
+      <div class="confirmation-actions">
+        <button class="control-button control-button--quiet" type="button" id="confirmation-cancel">Cancel</button>
+        <button class="control-button control-button--primary" type="button" id="confirmation-confirm">Confirm</button>
+      </div>
+    </section>
+  </div>
+  <div class="stream-toast hidden" id="stream-toast" role="status" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -36,12 +36,19 @@ async function initGiveawayPage() {
     console.error('[Giveaway] Failed to load settings module:', error);
   }
 
+  let streamViewModule = null;
+  try {
+    streamViewModule = await import('./streamview.js');
+  } catch (error) {
+    console.error('[Giveaway] Failed to load StreamView bridge:', error);
+  }
+
   // Start the controller
-  window.pageControllers.giveaway();
+  window.pageControllers.giveaway(streamViewModule);
 }
 
 
-window.pageControllers.giveaway = function () {
+window.pageControllers.giveaway = function (streamViewModule) {
     // Register header actions with the dashboard header
 
     function updateSchedulerVisibility() {
@@ -932,6 +939,16 @@ window.pageControllers.giveaway = function () {
   // Initial render
   updateFromServerState();
 
+  window.pageControllers.__giveawayStreamViewDispose?.();
+  if (typeof streamViewModule?.init === 'function') {
+    window.pageControllers.__giveawayStreamViewDispose = streamViewModule.init({
+      state: window.state,
+      button: document.getElementById('giveaway-open-streamview'),
+      onError: (message) => showToast(message, 'error'),
+      onAction: executeGiveawayStreamAction,
+    });
+  }
+
   // The server only includes "giveaway_history" in a state push when its data
   // actually changed, so its presence marks "fresh history data arrived".
   // We listen on the bridge (which sees each raw pushed snapshot) instead of
@@ -1319,18 +1336,12 @@ window.pageControllers.giveaway = function () {
         const winners = window.state.runtime?.gw_winners_count || 0;
 
         if (gwState === 'IDLE') {
-            showToast(
-                'Nothing to reset while the giveaway is idle.',
-                'warning', 3000
-            );
+            showToast('Nothing to reset while the giveaway is idle.', 'warning', 3000);
             return;
         }
 
         if (winners > 0) {
-            showToast(
-                'Reset is unavailable because a winner has already been selected.',
-                'warning', 3000
-            );
+            showToast('Reset is unavailable because a winner has already been selected.', 'warning', 3000);
             return;
         }
 
@@ -1338,27 +1349,9 @@ window.pageControllers.giveaway = function () {
             'Are you sure you want to reset? This action is irreversible.',
             'warning',
             3000,
-            async () => {
-                if (!window.connection || !window.connection.isConnected()) {
-                    showToast('Not connected to server.', 'warning');
-                    return;
-                }
-
-                const bridge = window.connection.getBridge();
-                const response = await bridge.sendWithResponse('reset_giveaway');
-
-                if (response.ok) {
-                    showToast('Giveaway reset successfully.', 'info');
-                } else {
-                    showToast(
-                        'Failed to reset giveaway: ' + response.error,
-                        'warning'
-                    );
-                }
-            }
+            resetGiveaway
         );
     });
-
 
     function updateWinnersTable(winners) {
 
@@ -1401,7 +1394,7 @@ window.pageControllers.giveaway = function () {
     ) {
         if (!window.connection || !window.connection.isConnected()) {
             showToast("Not connected to server.", "warning");
-            return;
+            return { ok: false, error: 'Not connected to server.' };
         }
 
         const bridge = window.connection.getBridge();
@@ -1411,44 +1404,59 @@ window.pageControllers.giveaway = function () {
             if (successMessage) {
                 showToast(successMessage, successTone);
             }
-            return response.result;
+            return { ...response, ok: true };
         } else {
             showToast(`Failed: ${response.error}`, "warning");
+            return { ...response, ok: false, error: response.error || 'Command failed.' };
         }
     }
 
     // Rolls can take minutes to resolve (async verification), so disable the
     // button and put it in a busy state until the server responds.
     async function runRollWinner(successMessage, pendingMessage = "Rolling winner...") {
+        if (rollActionPending) {
+            return { ok: false, error: 'A winner roll is already in progress.' };
+        }
         rollActionPending = true;
         mainAction.disabled = true;
         mainAction.textContent = "Rolling…";
         showToast(pendingMessage, "info", 0);
         try {
-            const winnerMbId = await sendGiveawayCommand(
+            const entriesBeforeRoll = [...(window.state?.runtime?.gw_entries_list || [])];
+            const response = await sendGiveawayCommand(
                 "roll_winner",
                 null,
                 ROLL_TIMEOUT,
                 "success"
             );
-            if (winnerMbId === undefined) return;
-            if (winnerMbId === null) {
-                showToast("No winner details were returned. The roll may have failed or been skipped.", "warning");
-                return;
+            if (!response.ok) return response;
+
+            const winnerMbId = response.result;
+            if (winnerMbId == null) {
+                const error = "No winner details were returned. The roll may have failed or been skipped.";
+                showToast(error, "warning");
+                return { ok: false, error };
             }
 
             const entries = window.state?.runtime?.gw_entries_list || [];
-            const winner = entries.find(
+            const winner = [...entries, ...entriesBeforeRoll].find(
                 (entry) => String(entry.mb_id) === String(winnerMbId)
             );
-            const message = winner?.username
-                ? `${successMessage} ${winner.username}`
-                : successMessage;
+            const winnerName = winner?.username || winner?.twitch_username || '';
+            if (!winnerName) {
+                const message = 'A winner was selected, but their username could not be matched to the entry list.';
+                showToast(message, "warning");
+                return { ok: true, winnerName: '', message };
+            }
+
+            const message = `${successMessage} ${winnerName}`;
             showToast(message, "success");
+            return { ok: true, winnerName, message };
         } catch (error) {
             console.error("[Giveaway] Winner roll failed:", error);
             const errorMessage = error instanceof Error ? error.message : String(error);
             showToast(`Roll failed: ${errorMessage}`, "error");
+            return { ok: false, error: errorMessage };
         } finally {
             rollActionPending = false;
             mainAction.disabled = false;
@@ -1456,6 +1464,65 @@ window.pageControllers.giveaway = function () {
             // instead of remaining on the overridden "Rolling…" text.
             updateFromServerState();
         }
+    }
+
+    async function resetGiveaway() {
+        const gwState = window.state.runtime?.gw_state || 'IDLE';
+        const winners = window.state.runtime?.gw_winners_count || 0;
+        if (gwState === 'IDLE') {
+            const error = 'Nothing to reset while the giveaway is idle.';
+            showToast(error, 'warning', 3000);
+            return { ok: false, error };
+        }
+        if (winners > 0) {
+            const error = 'Reset is unavailable because a winner has already been selected.';
+            showToast(error, 'warning', 3000);
+            return { ok: false, error };
+        }
+
+        const response = await sendGiveawayCommand('reset_giveaway', null);
+        if (!response.ok) return response;
+        const message = 'Giveaway reset successfully.';
+        showToast(message, 'info');
+        return { ok: true, message };
+    }
+
+    async function rollNextWinner() {
+        if ((window.state.runtime?.gw_state || 'IDLE') !== 'ROLLING') {
+            return { ok: false, error: 'The giveaway is not currently rolling.' };
+        }
+        const winnerNumber = (window.state.runtime?.gw_winners_count || 0) + 1;
+        return runRollWinner(
+            `Winner #${winnerNumber} selected.`,
+            `Rolling winner #${winnerNumber}...`
+        );
+    }
+
+    async function executeGiveawayStreamAction(action) {
+        const commands = {
+            start: ['start_giveaway', 'Giveaway started.'],
+            lock: ['lock_giveaway', 'Entries locked.'],
+            finish: ['stop_giveaway', 'Giveaway finished.'],
+        };
+
+        if (action === 'roll') return rollNextWinner();
+        if (action === 'reset') return resetGiveaway();
+        if (action === 'pity-curve') {
+            if (!pityCurveToggle || !pityCurveModal) {
+                return { ok: false, error: 'The pity curve controls are unavailable.' };
+            }
+            pityCurveToggle.click();
+            return { ok: true, message: 'Pity curve opened in the Giveaway controls.' };
+        }
+
+        const command = commands[action];
+        if (!command) return { ok: false, error: 'Unknown Giveaway action.' };
+        const expectedState = { start: 'IDLE', lock: 'RUNNING', finish: 'ROLLING' }[action];
+        if ((window.state.runtime?.gw_state || 'IDLE') !== expectedState) {
+            return { ok: false, error: `Cannot ${action} while the giveaway is ${window.state.runtime?.gw_state || 'IDLE'}.` };
+        }
+        const response = await sendGiveawayCommand(command[0], command[1]);
+        return response.ok ? { ok: true, message: command[1] } : response;
     }
 
     if (schedulerAction) {
@@ -1586,10 +1653,7 @@ window.pageControllers.giveaway = function () {
     }
 
     finishAction.addEventListener("click", async () => {
-        await sendGiveawayCommand(
-            "stop_giveaway",
-            "Giveaway finished."
-        );
+        await executeGiveawayStreamAction('finish');
     });
 
 
@@ -1600,10 +1664,7 @@ window.pageControllers.giveaway = function () {
         if (gwState === "ROLLING") {
 
             if (winners === 0) {
-                await runRollWinner(
-                    "Winner #1 selected.",
-                    "Rolling first winner..."
-                );
+                await rollNextWinner();
                 return;
             }
 
@@ -1611,12 +1672,7 @@ window.pageControllers.giveaway = function () {
                 `Roll winner #${winners + 1}?`,
                 "warning",
                 0,
-                async () => {
-                    await runRollWinner(
-                        `Winner #${winners + 1} selected.`,
-                        `Rolling winner #${winners + 1}...`
-                    );
-                }
+                rollNextWinner
             );
 
             return;
@@ -1624,17 +1680,11 @@ window.pageControllers.giveaway = function () {
 
         switch (gwState) {
             case "IDLE":
-                await sendGiveawayCommand(
-                    "start_giveaway",
-                    "Giveaway started."
-                );
+                await executeGiveawayStreamAction('start');
                 break;
 
             case "RUNNING":
-                await sendGiveawayCommand(
-                    "lock_giveaway",
-                    "Entries locked."
-                );
+                await executeGiveawayStreamAction('lock');
                 break;
 
             case "ROLLING":
