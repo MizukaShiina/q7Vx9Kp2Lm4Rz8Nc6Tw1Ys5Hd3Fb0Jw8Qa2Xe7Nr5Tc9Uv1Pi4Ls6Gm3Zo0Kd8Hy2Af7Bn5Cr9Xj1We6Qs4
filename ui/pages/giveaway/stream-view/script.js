@@ -78,9 +78,6 @@ function render(snapshot) {
   prizeElement.textContent = snapshot.prize || 'Waiting for reward';
   stateElement.textContent = giveawayState;
   stateElement.dataset.state = giveawayState;
-  winnerElement.textContent = currentAction === 'roll' || slotPhase === 'decelerating'
-    ? 'Waiting for winner'
-    : snapshot.winner || 'Waiting for winner';
   entrantCountElement.textContent = String(entries.length);
   entrantsBody.replaceChildren();
 
@@ -210,7 +207,7 @@ async function executeAction(action) {
   updateActionButtons();
   if (action === 'roll') {
     pendingWinner = '';
-    winnerElement.textContent = 'Waiting for winner';
+    winnerElement.textContent = '';
     const participants = participantNames(latestSnapshot);
     if (slotPhase === 'reveal' || slotPhase === 'idle') {
       sendSlot('update-participants', { participants });
