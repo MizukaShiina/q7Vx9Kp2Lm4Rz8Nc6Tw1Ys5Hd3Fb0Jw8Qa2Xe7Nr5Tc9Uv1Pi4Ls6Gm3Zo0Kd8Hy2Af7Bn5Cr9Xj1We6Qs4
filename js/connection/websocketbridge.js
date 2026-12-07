@@ -94,6 +94,10 @@ export class WebSocketBridge {
         this.pendingResponses = new Map();
 
         this.stateListeners = [];
+        this.spotifyStateListeners = [];
+        this.spotifyQueueListeners = [];
+        this.spotifyState = null;
+        this.hasSpotifyState = false;
         this.logListeners = [];
         this.connectionStateListeners = [];
         this.overlayListeners = [];
@@ -166,6 +170,8 @@ export class WebSocketBridge {
         this.authenticated = false;
         this.authPending = false;
         this.sessionId = null;
+        this.spotifyState = null;
+        this.hasSpotifyState = false;
         console.log(
             "[WebSocket] Connecting:",
             this.url
@@ -208,6 +214,8 @@ export class WebSocketBridge {
             this.authenticated = false;
             this.authPending = false;
             this.sessionId = null;
+            this.spotifyState = null;
+            this.hasSpotifyState = false;
             clearTimeout(this._sessionRefreshTimer);
             this._sessionRefreshTimer = null;
             clearTimeout(this._connectionHealthTimer);
@@ -344,6 +352,20 @@ export class WebSocketBridge {
                     }
                 );
 
+                break;
+
+            case "spotify_state_update":
+                this.spotifyState = data.state ?? null;
+                this.hasSpotifyState = true;
+                this.spotifyStateListeners.forEach((callback) => {
+                    callback(this.spotifyState);
+                });
+                break;
+
+            case "spotify_queue_update":
+                this.spotifyQueueListeners.forEach((callback) => {
+                    callback(data.queue);
+                });
                 break;
 
             case "log":
@@ -717,6 +739,31 @@ export class WebSocketBridge {
         this.stateListeners =
             this.stateListeners.filter((listener) => listener !== callback);
 
+    }
+
+    onSpotifyStateUpdate(callback, emitCurrent = false) {
+        this.spotifyStateListeners.push(callback);
+        if (emitCurrent && this.hasSpotifyState) {
+            callback(this.spotifyState);
+        }
+        return () => {
+            this.spotifyStateListeners = this.spotifyStateListeners.filter(
+                (listener) => listener !== callback
+            );
+        };
+    }
+
+    getSpotifyState() {
+        return this.hasSpotifyState ? this.spotifyState : undefined;
+    }
+
+    onSpotifyQueueUpdate(callback) {
+        this.spotifyQueueListeners.push(callback);
+        return () => {
+            this.spotifyQueueListeners = this.spotifyQueueListeners.filter(
+                (listener) => listener !== callback
+            );
+        };
     }
 
     onOverlayEvent(callback) {

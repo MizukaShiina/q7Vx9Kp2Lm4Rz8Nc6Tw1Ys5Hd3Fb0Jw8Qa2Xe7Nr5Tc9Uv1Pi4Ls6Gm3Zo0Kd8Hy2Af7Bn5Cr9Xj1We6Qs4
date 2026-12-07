@@ -1368,6 +1368,8 @@ window.pageControllers.giveaway = function (streamViewModule) {
                     claimLabel = "Pending 🟡";
                 } else if (winner.claim === "claimed") {
                     claimLabel = "Claimed 🔵";
+                } else if (winner.claim === "liquidated") {
+                    claimLabel = "Liquidated 🟣";
                 } else if (winner.claim === "sent") {
                     claimLabel = "Sent ⚪";
                 } else if (winner.claim === "delivered") {

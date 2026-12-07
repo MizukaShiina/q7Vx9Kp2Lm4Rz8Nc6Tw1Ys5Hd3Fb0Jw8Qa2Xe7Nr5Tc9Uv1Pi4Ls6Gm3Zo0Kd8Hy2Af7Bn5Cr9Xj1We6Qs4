@@ -75,17 +75,17 @@ window.pageControllers.overview = function () {
   function renderServices(state) {
     const statuses = state?.runtime?.bot_statuses;
     const hasState = Boolean(window.state?.populated);
-    const irc = statuses?.irc;
-    if (!irc) {
-      setService('irc', hasState ? 'off' : 'pending', hasState ? 'Unknown' : 'Waiting', hasState ? 'No IRC status reported' : 'Waiting for bot state');
+    const eventsub = statuses?.eventsub;
+    if (!eventsub) {
+      setService('eventsub', hasState ? 'off' : 'pending', hasState ? 'Unknown' : 'Waiting', hasState ? 'No EventSub status reported' : 'Waiting for service state');
+    } else if (eventsub.running !== true) {
+      setService('eventsub', 'err', 'Stopped', 'EventSub worker is not running');
+    } else if (eventsub.connected !== true) {
+      setService('eventsub', 'warn', 'Reconnecting', 'EventSub WebSocket is disconnected');
+    } else if (eventsub.subscriptions_registered !== true) {
+      setService('eventsub', 'warn', 'Subscriptions pending', 'Waiting for EventSub subscriptions');
     } else {
-      const connected = irc.connected === true;
-      setService(
-        'irc',
-        connected ? 'ok' : 'err',
-        connected ? 'Connected' : 'Disconnected',
-        irc.channel ? `#${String(irc.channel).replace(/^#/, '')}` : (irc.server || 'Twitch IRC')
-      );
+      setService('eventsub', 'ok', 'Connected', 'WebSocket connected; subscriptions active');
     }
 
     const discord = statuses?.discord;
@@ -249,8 +249,21 @@ window.pageControllers.overview = function () {
 
     const issues = [];
     const statuses = state?.runtime?.bot_statuses;
-    if (statuses?.irc && statuses.irc.connected !== true) {
-      addIssue(issues, 'Twitch chat is disconnected', 'Check the bot connection and channel credentials.', 'credentials', 'irc');
+    const eventsub = statuses?.eventsub;
+    if (
+      eventsub &&
+      (
+        eventsub.running !== true ||
+        eventsub.connected !== true ||
+        eventsub.subscriptions_registered !== true
+      )
+    ) {
+      const detail = eventsub.running !== true
+        ? 'The EventSub worker is stopped.'
+        : eventsub.connected !== true
+          ? 'The EventSub WebSocket is disconnected.'
+          : 'EventSub subscriptions are not active yet.';
+      addIssue(issues, 'Twitch EventSub is not ready', detail, 'credentials', 'eventsub');
     }
     if (statuses?.discord && statuses.discord.connected !== true && statuses.discord.status !== 'Unavailable') {
       addIssue(issues, 'Discord bot is not connected', statuses.discord.status || 'Check the connection settings.', 'credentials', 'discord');

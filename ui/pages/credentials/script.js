@@ -29,8 +29,8 @@ function refreshLiveGuard() {
 }
 
 const TWITCH_EXCLUDED_KEYS = new Set([
-  // Config-side keys: they live on the Config page, not here.
-  'channel', 'bot_prefix', 'raid_command', 'irc_server', 'irc_port',
+  // Config-side keys are not credential fields.
+  'channel', 'bot_prefix', 'raid_command',
 ]);
 
 const OBS_EXCLUDED_KEYS = new Set([
@@ -207,6 +207,25 @@ const OAUTH_PREFIX_KEYS = new Set([
       }
     },
 
+    spotify: {
+      client_id: {
+        label: 'Client ID',
+        hint: 'Spotify app client ID',
+      },
+      access_token: {
+        label: 'Access Token',
+        hint: 'Short-lived Spotify access token',
+      },
+      refresh_token: {
+        label: 'Refresh Token',
+        hint: 'Spotify refresh token used to renew access',
+      },
+      access_token_expires_at: {
+        label: 'Access Token Expires At',
+        hint: 'UTC expiry time for the current access token',
+      },
+    },
+
     instagram: {
       client_id: {
         label: 'Client ID',
@@ -277,6 +296,7 @@ const SECTIONS = [
   { id: 'database', containerId: 'creds-database-fields', excluded: new Set(['name', 'ready', 'local', 'cloud', 'password_configured']) },
   { id: 'twitch', containerId: 'creds-twitch-fields', excluded: TWITCH_EXCLUDED_KEYS },
   { id: 'discord', containerId: 'creds-discord-fields', excluded: DISCORD_EXCLUDED_KEYS },
+  { id: 'spotify', containerId: 'creds-spotify-fields', excluded: new Set() },
   { id: 'provider', containerId: 'creds-provider-fields', excluded: new Set() },
   { id: 'dropbox', containerId: 'creds-dropbox-fields', excluded: new Set() },
   { id: 'obs', containerId: 'creds-obs-fields', excluded: OBS_EXCLUDED_KEYS },
@@ -345,6 +365,11 @@ function isStatePopulated() {
   return false;
 }
 
+function updateEmptyState() {
+  const empty = document.getElementById('creds-empty');
+  if (empty) empty.hidden = isStatePopulated();
+}
+
 function titleCase(key) {
   return String(key).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
@@ -353,6 +378,7 @@ function isSecretField(sectionId, key) {
   if (sectionId === 'twitch' || sectionId === 'provider' || sectionId === 'dropbox') return true;
   if (sectionId === 'youtube') return key === 'client_secret';
   if (sectionId === 'tiktok') return key === 'client_secret';
+  if (sectionId === 'spotify') return key === 'access_token' || key === 'refresh_token';
   // The Instagram verify token stays readable: it has to be copied into the
   // Meta App Dashboard.
   if (sectionId === 'instagram') return key === 'client_secret' || key === 'access_token';
@@ -679,6 +705,7 @@ function applyRemoteValues() {
   }
 }
 function refreshDirtyState() {
+  updateEmptyState();
   const saveButton = document.getElementById("creds-save");
   const revertButton = document.getElementById("creds-revert");
   const statusLabel = document.getElementById("creds-status");
@@ -805,6 +832,7 @@ function clearUserEditedFlags() {
 let lastFieldSignature = "";
 
 function handleStateUpdate() {
+  updateEmptyState();
   if (!isStatePopulated()) return;
   const signature = computeFieldSignature();
   const dirty = hasUnsavedEdits();
@@ -865,6 +893,7 @@ window.pageControllers.credentials = function () {
   }
   const handleActivate = (ev) => {
     if (!ev.detail || ev.detail.pageId !== "credentials") return;
+    updateEmptyState();
     publishCredentialsHeader();
     refreshLiveGuard();
     if (isStatePopulated()) {

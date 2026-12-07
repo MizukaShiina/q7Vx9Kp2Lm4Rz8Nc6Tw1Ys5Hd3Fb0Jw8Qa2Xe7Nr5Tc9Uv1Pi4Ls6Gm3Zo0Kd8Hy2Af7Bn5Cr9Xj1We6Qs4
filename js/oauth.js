@@ -22,15 +22,21 @@
   const FALLBACK_CLIENT_ID = '7ectttj7x6hnbbg4epyv488r3bwlf4';
   const REDIRECT_URI = 'http://localhost';
 
-  const SCOPES = [
-    'chat:read',
-    'chat:edit',
+  const SHARED_SCOPES = [
+    'user:read:chat',
+    'user:write:chat',
     'moderator:read:chatters',
     'moderator:read:followers',
   ];
 
+  const SCOPES = [
+    ...SHARED_SCOPES,
+    'user:bot',
+  ];
+
   const STREAMER_SCOPES = [
-    ...SCOPES,
+    ...SHARED_SCOPES,
+    'channel:bot',
     'channel:manage:polls',
     'channel:manage:predictions',
     'channel:read:subscriptions',

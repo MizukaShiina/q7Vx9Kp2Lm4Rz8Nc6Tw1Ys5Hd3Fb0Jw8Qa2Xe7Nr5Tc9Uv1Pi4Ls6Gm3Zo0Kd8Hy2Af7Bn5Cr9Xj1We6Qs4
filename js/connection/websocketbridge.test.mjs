@@ -115,3 +115,35 @@ test('disconnect emits the disconnected state immediately', () => {
     globalThis.WebSocket = originalWebSocket;
   }
 });
+
+test('Spotify state pushes are cached and delivered to subscribers', () => {
+  const bridge = new WebSocketBridge('ws://localhost:61000');
+  const state = { is_playing: true, item: { name: 'Song' } };
+  const received = [];
+  const unsubscribe = bridge.onSpotifyStateUpdate((value) => received.push(value));
+
+  bridge.handleMessage(JSON.stringify({
+    type: 'spotify_state_update',
+    state,
+  }));
+  bridge.onSpotifyStateUpdate((value) => received.push(value), true);
+
+  assert.deepEqual(received, [state, state]);
+  assert.deepEqual(bridge.getSpotifyState(), state);
+  unsubscribe();
+});
+
+test('Spotify queue pushes are delivered to subscribers', () => {
+  const bridge = new WebSocketBridge('ws://localhost:61000');
+  const queue = { current_playing: null, queue: [{ uri: 'spotify:track:track-1' }] };
+  const received = [];
+  const unsubscribe = bridge.onSpotifyQueueUpdate((value) => received.push(value));
+
+  bridge.handleMessage(JSON.stringify({
+    type: 'spotify_queue_update',
+    queue,
+  }));
+
+  assert.deepEqual(received, [queue]);
+  unsubscribe();
+});

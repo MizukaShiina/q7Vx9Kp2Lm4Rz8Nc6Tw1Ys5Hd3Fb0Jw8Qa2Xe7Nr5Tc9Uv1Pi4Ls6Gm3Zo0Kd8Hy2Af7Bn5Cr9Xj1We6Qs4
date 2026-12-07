@@ -41,6 +41,10 @@ const pageMeta = {
     subtitle: 'Shortcut action board and configuration preview.',
     summary: 'Preview shortcut mappings and send generic actions through the bot connection.',
   },
+  spotify: {
+    subtitle: 'Spotify Connect playback controls.',
+    summary: 'Choose a Spotify Connect device, view the queue, and control playback.',
+  },
   giveaway: {
     subtitle: 'Giveaway flow, prizes, and participation tracking.',
     summary: 'Prepare the live giveaway experience and monitor its state at a glance.',
@@ -101,13 +105,14 @@ registerPage({ id: 'chat', name: 'Chat', icon: '◉', path: './ui/pages/chat/ind
 registerPage({ id: 'announcement', name: 'Announcement', icon: '✦', path: './ui/pages/announcement/index.html', cssPath: './ui/pages/announcement/style.css', jsPath: './ui/pages/announcement/script.js', sensitive: false, group: 'stream' });
 registerPage({ id: 'commands', name: 'Commands', icon: '⌘', path: './ui/pages/commands/index.html', cssPath: './ui/pages/commands/style.css', jsPath: './ui/pages/commands/script.js', sensitive: false, group: 'stream' });
 registerPage({ id: 'streamdeck', name: 'Stream Deck', icon: '▦', path: './ui/pages/streamdeck/index.html', cssPath: './ui/pages/streamdeck/style.css', jsPath: './ui/pages/streamdeck/script.js', sensitive: false, group: 'stream' });
+registerPage({ id: 'spotify', name: 'Spotify', icon: '♫', path: './ui/pages/spotify/index.html', cssPath: './ui/pages/spotify/style.css', jsPath: './ui/pages/spotify/script.js', sensitive: false, group: 'stream' });
 registerPage({ id: 'giveaway', name: 'Giveaway', icon: '🎁', path: './ui/pages/giveaway/index.html', cssPath: './ui/pages/giveaway/style.css', jsPath: './ui/pages/giveaway/script.js', sensitive: false, group: 'stream' });
 registerPage({ id: 'campaign', name: 'Campaign', icon: '🎯', path: './ui/pages/campaign/index.html', cssPath: './ui/pages/campaign/style.css', jsPath: './ui/pages/campaign/script.js', sensitive: false, group: 'stream' });
 registerPage({ id: 'userevents', name: 'User Events', icon: '✦', path: './ui/pages/userevents/index.html', cssPath: './ui/pages/userevents/style.css', jsPath: './ui/pages/userevents/script.js', preScripts: ['./ui/pages/userevents/templates.js'], sensitive: false, group: 'stream' });
 registerPage({ id: 'responses', name: 'Responses', icon: '↺', path: './ui/pages/responses/index.html', cssPath: './ui/pages/responses/style.css', jsPath: './ui/pages/responses/script.js', sensitive: false, group: 'stream' });
 // registerPage({ id: 'stream-dashboard', name: 'Stream Dashboard', icon: '◍', path: './ui/pages/stream-dashboard/index.html', jsPath: './ui/pages/stream-dashboard/script.js', sensitive: false, group: 'main' });
 // registerPage({ id: 'obs', name: 'OBS', icon: '◎', path: './ui/pages/obs/index.html', jsPath: './ui/pages/obs/script.js', sensitive: false, group: 'stream' });
-registerPage({ id: 'credentials', name: 'Credentials', icon: '◐', path: './ui/pages/credentials/index.html', cssPath: './ui/pages/credentials/style.css', jsPath: './ui/pages/credentials/script.js', preScripts: ['./js/oauth.js', './js/oauth-instagram.js', './js/oauth-dropbox.js'], sensitive: false, group: 'system' });
+registerPage({ id: 'credentials', name: 'Credentials', icon: '◐', path: './ui/pages/credentials/index.html', cssPath: './ui/pages/credentials/style.css', jsPath: './ui/pages/credentials/script.js', preScripts: ['./js/oauth.js', './js/oauth-instagram.js', './js/oauth-dropbox.js', './js/oauth-spotify.js'], sensitive: false, group: 'system' });
 registerPage({ id: 'database', name: 'Database', icon: '◈', path: './ui/pages/database/index.html', cssPath: './ui/pages/database/style.css', jsPath: './ui/pages/database/script.js', preScripts: ['./ui/pages/database/postgre.js', './ui/pages/database/userCard.js', './ui/pages/database/tableMeta.js'], sensitive: false, group: 'system' });
 registerPage({ id: 'config', name: 'Config', icon: '⚙', path: './ui/pages/config/index.html', cssPath: './ui/pages/config/style.css', jsPath: './ui/pages/config/script.js', sensitive: false, group: 'system' });
 // registerPage({ id: 'settings', name: 'Settings', icon: '☰', path: './ui/pages/settings/index.html', jsPath: './ui/pages/settings/script.js', sensitive: false, group: 'system' });
@@ -296,17 +301,38 @@ function wireServiceDisclosures() {
 
 function updateBotStatusPanel() {
   const statuses = getBotStatuses();
-  const irc = statuses.irc;
+  const eventsub = statuses.eventsub;
   const discord = statuses.discord;
   const instagram = statuses.instagram;
   const dropbox = statuses.dropbox;
 
-  const ircConnected = irc?.connected === true;
-  setServiceStatus('irc', ircConnected ? 'Online' : 'Offline', ircConnected ? 'online' : 'offline');
-  setServiceDetail('irc.server', irc?.server);
-  setServiceDetail('irc.port', irc?.port);
-  setServiceDetail('irc.channel', irc?.channel);
-  setServiceDetail('irc.socket', irc?.socket_connected ? 'Connected' : 'Disconnected');
+  const eventsubRunning = eventsub?.running === true;
+  const eventsubConnected = eventsub?.connected === true;
+  const subscriptionsRegistered = eventsub?.subscriptions_registered === true;
+  let eventsubLabel = 'Unknown';
+  if (eventsub) {
+    if (!eventsubRunning) eventsubLabel = 'Stopped';
+    else if (!eventsubConnected) eventsubLabel = 'Connecting or reconnecting';
+    else if (!subscriptionsRegistered) eventsubLabel = 'Subscriptions pending';
+    else eventsubLabel = 'Online';
+  }
+  const eventsubTone = !eventsub
+    ? 'offline'
+    : !eventsubRunning
+      ? 'error'
+      : eventsubConnected && subscriptionsRegistered
+        ? 'online'
+        : 'offline';
+  setServiceStatus('eventsub', eventsubLabel, eventsubTone);
+  setServiceDetail('eventsub.worker', eventsub ? (eventsubRunning ? 'Running' : 'Stopped') : '—');
+  setServiceDetail(
+    'eventsub.websocket',
+    eventsub ? (eventsubConnected ? 'Connected' : eventsubRunning ? 'Reconnecting' : 'Disconnected') : '—'
+  );
+  setServiceDetail(
+    'eventsub.subscriptions',
+    eventsub ? (subscriptionsRegistered ? 'Active' : 'Pending') : '—'
+  );
 
   const discordLabel = discord?.status || (discord?.connected ? 'Connected' : 'Unavailable');
   setServiceStatus(

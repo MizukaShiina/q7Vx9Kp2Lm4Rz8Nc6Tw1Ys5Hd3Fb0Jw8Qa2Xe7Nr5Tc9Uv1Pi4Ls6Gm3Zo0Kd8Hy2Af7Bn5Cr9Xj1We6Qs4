@@ -1,0 +1,146 @@
+<section class="spotify-page" aria-labelledby="spotify-heading">
+  <header class="spotify-page__header">
+    <div>
+      <p class="panel-label">Spotify Connect</p>
+      <h3 id="spotify-heading">Music control</h3>
+      <p class="spotify-page__description">Choose a playback device and manage what is playing.</p>
+    </div>
+    <span class="spotify-preview-badge">
+      <span class="spotify-preview-badge__dot" aria-hidden="true"></span>
+      Playback connected
+    </span>
+  </header>
+
+  <div class="spotify-device-bar">
+    <div class="spotify-device-bar__selection">
+      <span class="spotify-device-icon" aria-hidden="true">&#9635;</span>
+      <div class="spotify-device-bar__details">
+        <span class="spotify-eyebrow">SELECTED DEVICE</span>
+        <strong id="spotify-selected-device-name">No device selected</strong>
+      </div>
+      <span class="spotify-device-bar__type" id="spotify-selected-device-type">Choose a device</span>
+      <label class="spotify-device-picker">
+        <span class="spotify-visually-hidden">Spotify playback device</span>
+        <select class="spotify-device-select" id="spotify-device-select" disabled>
+          <option value="">Connect to load devices</option>
+        </select>
+      </label>
+      <button class="spotify-device-refresh" id="spotify-device-refresh" type="button" disabled>
+        Refresh
+      </button>
+    </div>
+    <span class="spotify-device-state" id="spotify-device-state">
+      <span class="spotify-device-state__dot" aria-hidden="true"></span>
+      <span id="spotify-device-state-label">Not connected</span>
+    </span>
+  </div>
+  <p class="spotify-device-message" id="spotify-device-message" role="status" aria-live="polite">
+    Connect to the bot to load Spotify devices.
+  </p>
+
+  <div class="spotify-layout">
+    <section class="spotify-player-card" aria-labelledby="spotify-now-playing">
+      <div class="spotify-card-heading">
+        <div>
+          <p class="spotify-eyebrow">NOW PLAYING</p>
+          <h4 id="spotify-now-playing">Nothing playing</h4>
+        </div>
+        <span class="spotify-context" id="spotify-context"></span>
+      </div>
+
+      <div class="spotify-track">
+        <div class="spotify-artwork" id="spotify-artwork" role="img" aria-label="Album artwork">
+          <img id="spotify-artwork-image" alt="" hidden>
+          <span class="spotify-artwork__sun"></span>
+          <span class="spotify-artwork__horizon"></span>
+          <span class="spotify-artwork__shine"></span>
+        </div>
+        <div class="spotify-track__details">
+          <span class="spotify-track__eyebrow">TRACK</span>
+          <h2 id="spotify-track-name">No track selected</h2>
+          <p id="spotify-track-artists"></p>
+          <span class="spotify-track__album" id="spotify-track-album"></span>
+        </div>
+        <button class="spotify-icon-button spotify-save-button" type="button" disabled aria-label="Save track">
+          <span aria-hidden="true">&#9825;</span>
+        </button>
+      </div>
+
+      <div class="spotify-progress">
+        <input id="spotify-progress" aria-label="Track progress" type="range" min="0" max="0" value="0" disabled>
+        <div class="spotify-progress__times">
+          <span id="spotify-progress-current">0:00</span>
+          <span id="spotify-progress-duration">0:00</span>
+        </div>
+      </div>
+
+      <div class="spotify-transport" aria-label="Playback controls">
+        <button class="spotify-icon-button spotify-transport__side" id="spotify-shuffle" type="button" disabled aria-label="Shuffle" aria-pressed="false">
+          <span aria-hidden="true">&#10536;</span>
+        </button>
+        <button class="spotify-icon-button spotify-transport__side" id="spotify-previous" type="button" disabled aria-label="Previous track">
+          <span aria-hidden="true">|&#9664;</span>
+        </button>
+        <button class="spotify-play-button" id="spotify-play" type="button" disabled aria-label="Play">
+          <span aria-hidden="true">&#9654;</span>
+        </button>
+        <button class="spotify-play-button spotify-pause-button" id="spotify-pause" type="button" disabled aria-label="Pause">
+          <span aria-hidden="true">&#10074;&#10074;</span>
+        </button>
+        <button class="spotify-icon-button spotify-transport__side" id="spotify-next" type="button" disabled aria-label="Next track">
+          <span aria-hidden="true">&#9654;|</span>
+        </button>
+        <button class="spotify-icon-button spotify-transport__side" id="spotify-repeat" type="button" disabled aria-label="Repeat off" aria-pressed="false">
+          <span aria-hidden="true">&#8635;</span>
+          <span class="spotify-repeat-one-indicator" aria-hidden="true">1</span>
+        </button>
+      </div>
+      <p class="spotify-control-message" id="spotify-control-message" role="status" aria-live="polite"></p>
+
+      <div class="spotify-volume">
+        <span class="spotify-volume__icon" aria-hidden="true">&#9686;</span>
+        <input id="spotify-volume" aria-label="Volume" type="range" min="0" max="100" value="0" disabled>
+        <span class="spotify-volume__value" id="spotify-volume-value">--%</span>
+      </div>
+    </section>
+
+    <aside class="spotify-queue-card" aria-labelledby="spotify-queue-heading">
+      <div class="spotify-card-heading spotify-queue-card__heading">
+        <div>
+          <p class="spotify-eyebrow">UP NEXT</p>
+          <h4 id="spotify-queue-heading">Queue</h4>
+        </div>
+        <div class="spotify-queue-card__actions">
+          <span class="spotify-queue-count" id="spotify-queue-count">Not loaded</span>
+          <button class="spotify-queue-refresh" id="spotify-queue-refresh" type="button" disabled aria-label="Refresh queue">
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="spotify-search-container" id="spotify-search-container">
+        <form class="spotify-search" id="spotify-search-form" autocomplete="off">
+          <span class="spotify-search__icon" aria-hidden="true">&#8981;</span>
+          <input id="spotify-search-query" type="search" aria-label="Search Spotify tracks" aria-controls="spotify-search-dropdown" aria-expanded="false" placeholder="Search songs to add&hellip;" maxlength="160" disabled>
+          <button class="spotify-search__button" id="spotify-search-button" type="submit" disabled>Search</button>
+        </form>
+        <div class="spotify-search-dropdown" id="spotify-search-dropdown">
+          <p class="spotify-search-message" id="spotify-search-message" role="status" aria-live="polite"></p>
+          <div class="spotify-search-results" id="spotify-search-results" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="spotify-queue-current" id="spotify-queue-current"></div>
+      <div class="spotify-queue-list" id="spotify-queue-list" aria-live="polite">
+        <p class="spotify-queue-empty">Connect and select a device to load its queue.</p>
+      </div>
+      <p class="spotify-queue-message" id="spotify-queue-message" role="status" aria-live="polite"></p>
+      <p class="spotify-queue-note">Spotify does not currently support removing or rearranging individual queue items.</p>
+    </aside>
+  </div>
+
+  <p class="spotify-preview-note" role="note">
+    <span aria-hidden="true">i</span>
+    Search tracks, add them to the queue, and view what is up next.
+  </p>
+</section>

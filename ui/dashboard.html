@@ -47,21 +47,20 @@
 
     <div class="detail-panel__body">
       <section class="detail-card">
-        <h4>Bot Status</h4>
+        <h4>Service Status</h4>
         <ul class="detail-list">
           <li class="service-status-row">
-            <details class="service-details" data-service-details="irc">
+            <details class="service-details" data-service-details="eventsub">
               <summary class="service-details__summary">
-                <span>IRC</span>
-                <strong class="status-indicator status-indicator--offline" data-service="irc">Offline</strong>
+                <span>Twitch EventSub</span>
+                <strong class="status-indicator status-indicator--offline" data-service="eventsub">Unknown</strong>
                 <span class="service-details__chevron" aria-hidden="true"></span>
               </summary>
-              <div class="service-details__body" id="service-details-irc">
+              <div class="service-details__body" id="service-details-eventsub">
                 <dl class="service-details__list">
-                  <div><dt>Server</dt><dd data-service-detail="irc.server">—</dd></div>
-                  <div><dt>Port</dt><dd data-service-detail="irc.port">—</dd></div>
-                  <div><dt>Channel</dt><dd data-service-detail="irc.channel">—</dd></div>
-                  <div><dt>Socket</dt><dd data-service-detail="irc.socket">—</dd></div>
+                  <div><dt>Worker</dt><dd data-service-detail="eventsub.worker">—</dd></div>
+                  <div><dt>WebSocket</dt><dd data-service-detail="eventsub.websocket">—</dd></div>
+                  <div><dt>Subscriptions</dt><dd data-service-detail="eventsub.subscriptions">—</dd></div>
                 </dl>
               </div>
             </details>

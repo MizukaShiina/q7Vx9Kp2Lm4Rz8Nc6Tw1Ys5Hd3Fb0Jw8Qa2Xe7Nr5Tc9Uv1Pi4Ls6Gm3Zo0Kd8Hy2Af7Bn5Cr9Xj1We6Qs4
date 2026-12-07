@@ -9,9 +9,9 @@
  * hand-written HTML here. Value type drives the control:
  *   boolean -> toggle, number -> number input, string -> text input.
  *
- * Secrets (tokens / client secrets / IDs) and connection constants
- * (irc host/port) are intentionally excluded from the Twitch section -- they
- * belong on the Credentials page.
+ * Secrets (tokens / client secrets / IDs) and transport-specific connection
+ * constants are intentionally excluded from the Twitch section -- they belong
+ * on the Credentials page or are managed by the backend.
  *
  * Saving uses the same server command as the giveaway settings modal:
  * `save_config` with only the changed keys per section.
@@ -45,7 +45,7 @@ const HIDDEN_SECTIONS = new Set([
     twitch: {
       channel: {
         label: 'Channel Name',
-        hint: 'The Twitch channel the bot will join',
+        hint: 'The Twitch channel monitored by EventSub',
       },
       oauth_token: {
         excluded: true,
@@ -57,12 +57,6 @@ const HIDDEN_SECTIONS = new Set([
         excluded: true,
       },
       client_secret: {
-        excluded: true,
-      },
-      irc_server: {
-        excluded: true,
-      },
-      irc_port: {
         excluded: true,
       },
       bot_prefix: {
