@@ -61,6 +61,8 @@ window.pageControllers.spotify = function () {
 
   const preferenceKey = 'mizubot.spotify.selected-device-id.v1';
   let devices = [];
+  let runtimeDeviceBridge = null;
+  let runtimeDeviceId = '';
   let busy = false;
   let controlBusy = false;
   let refreshPromise = null;
@@ -254,7 +256,7 @@ window.pageControllers.spotify = function () {
     window.pageControllers.__spotifyQueueUnsubscribe?.();
     window.pageControllers.__spotifyStateBridge = bridge;
     window.pageControllers.__spotifyStateUnsubscribe =
-      bridge.onSpotifyStateUpdate?.(handleSpotifyStateUpdate, true) || (() => {});
+      bridge.onSpotifyStateUpdate?.(renderPlaybackState, true) || (() => {});
     window.pageControllers.__spotifyQueueUnsubscribe =
       bridge.onSpotifyQueueUpdate?.(handleSpotifyQueueUpdate) || (() => {});
   }
@@ -382,19 +384,6 @@ window.pageControllers.spotify = function () {
   function trackIdentity(track) {
     if (!track) return '';
     return track.id || track.uri || `${track.name || ''}:${track.artists?.join(',') || ''}`;
-  }
-
-  function handleSpotifyStateUpdate(state) {
-    const previousTrack = trackIdentity(playbackState?.item);
-    renderPlaybackState(state);
-    const nextTrack = trackIdentity(playbackState?.item);
-    if (
-      nextTrack &&
-      nextTrack !== previousTrack &&
-      playbackState?.device?.id === deviceSelect.value
-    ) {
-      void loadQueue({ quiet: true });
-    }
   }
 
   function createTrackArtwork(track, className) {
@@ -650,6 +639,8 @@ window.pageControllers.spotify = function () {
     }
 
     deviceSelect.value = device.id;
+    runtimeDeviceBridge = bridge;
+    runtimeDeviceId = device.id;
     updateDeviceDetails(device);
     setConnectionState('Selected for this session', 'connected');
 
@@ -658,6 +649,10 @@ window.pageControllers.spotify = function () {
 
   async function clearRuntimeSelection(bridge) {
     await sendAction(bridge, 'spotify_clear_device');
+    if (runtimeDeviceBridge === bridge) {
+      runtimeDeviceBridge = null;
+      runtimeDeviceId = '';
+    }
   }
 
   async function handlePlaybackControl(action) {
@@ -685,9 +680,6 @@ window.pageControllers.spotify = function () {
     try {
       await sendAction(bridge, action);
       setControlStatus(`${actionLabel} command sent.`, 'success');
-      if (action === 'spotify_next' || action === 'spotify_previous') {
-        window.setTimeout(() => void loadQueue({ quiet: true }), 800);
-      }
     } catch (error) {
       setControlStatus(error.message || String(error), 'error');
     } finally {
@@ -697,13 +689,27 @@ window.pageControllers.spotify = function () {
   }
 
   function showDisconnected() {
+    runtimeDeviceBridge = null;
+    runtimeDeviceId = '';
     setConnectionState('Bot disconnected', 'disconnected');
     setStatus('Log in and connect to the bot to load Spotify devices.');
     resetQueue('Connect and select a device to load its queue.');
     updateSelectDisabled();
   }
 
-  async function loadDevices() {
+  async function loadDevices({ force = false } = {}) {
+    const bridge = getBridge();
+    if (
+      !force &&
+      bridge &&
+      runtimeDeviceBridge === bridge &&
+      runtimeDeviceId &&
+      deviceSelect.value === runtimeDeviceId
+    ) {
+      const cachedQueue = bridge.getSpotifyQueue?.(runtimeDeviceId);
+      if (cachedQueue) handleSpotifyQueueUpdate(cachedQueue);
+      return;
+    }
     if (refreshPromise) return refreshPromise;
     refreshPromise = loadDevicesInternal().finally(() => {
       refreshPromise = null;
@@ -735,12 +741,27 @@ window.pageControllers.spotify = function () {
       renderDeviceOptions();
 
       const savedDeviceId = readSavedDeviceId();
-      const savedDevice = savedDeviceId
-        ? devices.find((device) => device.id === savedDeviceId)
+      const preferredDeviceId = savedDeviceId || (
+        runtimeDeviceBridge === bridge ? runtimeDeviceId : ''
+      );
+      const savedDevice = preferredDeviceId
+        ? devices.find((device) => device.id === preferredDeviceId)
         : null;
       if (savedDevice) {
-        await bindDevice(bridge, savedDevice, false);
-        await loadQueue({ quiet: true });
+        const alreadySelected =
+          runtimeDeviceBridge === bridge && runtimeDeviceId === savedDevice.id;
+        if (!alreadySelected) {
+          await bindDevice(bridge, savedDevice, false);
+        } else {
+          deviceSelect.value = savedDevice.id;
+          updateDeviceDetails(savedDevice);
+        }
+        const cachedQueue = bridge.getSpotifyQueue?.(savedDevice.id);
+        if (cachedQueue) {
+          handleSpotifyQueueUpdate(cachedQueue);
+        } else if (alreadySelected) {
+          await loadQueue({ quiet: true });
+        }
         setStatus(`Restored ${savedDevice.name} for this session.`, 'success');
         return;
       }
@@ -875,7 +896,6 @@ window.pageControllers.spotify = function () {
       }
 
       const preferenceSaved = await bindDevice(bridge, selected, true);
-      await loadQueue({ quiet: true });
       setStatus(
         preferenceSaved
           ? `Selected ${selected.name} for this session.`
@@ -911,7 +931,7 @@ window.pageControllers.spotify = function () {
   }
 
   deviceSelect.addEventListener('change', handleDeviceChange);
-  refreshButton.addEventListener('click', () => void loadDevices());
+  refreshButton.addEventListener('click', () => void loadDevices({ force: true }));
   searchForm.addEventListener('submit', handleSearchSubmit);
   searchInput.addEventListener('focus', () => {
     if (

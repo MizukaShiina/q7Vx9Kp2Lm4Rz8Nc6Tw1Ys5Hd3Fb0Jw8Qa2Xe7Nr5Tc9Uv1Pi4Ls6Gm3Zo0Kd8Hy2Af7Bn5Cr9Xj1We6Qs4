@@ -6,6 +6,7 @@ const slotStateElement = document.getElementById('slot-state');
 const entrantCountElement = document.getElementById('entrant-count');
 const entrantsBody = document.getElementById('entrants-body');
 const slotFrame = document.querySelector('.slot-frame');
+const streamViewToggle = document.getElementById('stream-view-toggle');
 const toastElement = document.getElementById('stream-toast');
 const confirmationModal = document.getElementById('confirmation-modal');
 const confirmationTitle = document.getElementById('confirmation-title');
@@ -22,6 +23,12 @@ let currentAction = null;
 let confirmedAction = null;
 let pendingWinner = '';
 let toastTimer = 0;
+
+function setExpandedView(expanded) {
+  document.body.classList.toggle('stream-view-expanded', expanded);
+  streamViewToggle.setAttribute('aria-expanded', String(expanded));
+  streamViewToggle.textContent = expanded ? 'Exit expanded view' : 'Expand view';
+}
 
 function appendCell(row, value) {
   const cell = document.createElement('td');
@@ -281,6 +288,10 @@ for (const button of actionButtons) {
   });
 }
 
+streamViewToggle.addEventListener('click', () => {
+  setExpandedView(!document.body.classList.contains('stream-view-expanded'));
+});
+
 confirmationCancel.addEventListener('click', closeConfirmation);
 confirmationConfirm.addEventListener('click', () => {
   const action = confirmedAction;
@@ -291,8 +302,11 @@ confirmationModal.addEventListener('click', (event) => {
   if (event.target === confirmationModal) closeConfirmation();
 });
 window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !confirmationModal.classList.contains('hidden')) {
+  if (event.key !== 'Escape') return;
+  if (!confirmationModal.classList.contains('hidden')) {
     closeConfirmation();
+  } else if (document.body.classList.contains('stream-view-expanded')) {
+    setExpandedView(false);
   }
 });
 
@@ -310,7 +324,27 @@ window.addEventListener('message', (event) => {
     const finishedRoll = slotPhase === 'decelerating';
     setSlotPhase('reveal');
     if (finishedRoll) {
-      if (pendingWinner) winnerElement.textContent = pendingWinner;
+      if (pendingWinner) {
+        winnerElement.textContent = pendingWinner;
+        const reward = latestSnapshot?.prize;
+        if (typeof reward === 'string' && reward.trim()) {
+          if (typeof window.electronAPI?.sendOverlaySignal === 'function') {
+            try {
+              window.electronAPI.sendOverlaySignal({
+                event: 'winner',
+                data: { name: pendingWinner, reward: reward.trim() },
+                timestamp: Date.now() / 1000,
+              });
+            } catch (error) {
+              console.error('[Giveaway StreamView] Could not send winner overlay signal:', error);
+            }
+          } else {
+            console.error('[Giveaway StreamView] Winner overlay relay bridge is unavailable.');
+          }
+        } else {
+          console.warn('[Giveaway StreamView] Winner overlay signal skipped: giveaway prize is unavailable.');
+        }
+      }
       pendingWinner = '';
       window.clearTimeout(toastTimer);
       toastElement.classList.add('hidden');

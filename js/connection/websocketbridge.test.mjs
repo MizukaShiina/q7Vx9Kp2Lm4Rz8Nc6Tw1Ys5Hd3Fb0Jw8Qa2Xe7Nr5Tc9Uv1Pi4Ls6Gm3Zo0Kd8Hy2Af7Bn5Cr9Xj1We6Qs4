@@ -133,7 +133,7 @@ test('Spotify state pushes are cached and delivered to subscribers', () => {
   unsubscribe();
 });
 
-test('Spotify queue pushes are delivered to subscribers', () => {
+test('Spotify queue pushes are cached and delivered to subscribers', () => {
   const bridge = new WebSocketBridge('ws://localhost:61000');
   const queue = { current_playing: null, queue: [{ uri: 'spotify:track:track-1' }] };
   const received = [];
@@ -141,9 +141,35 @@ test('Spotify queue pushes are delivered to subscribers', () => {
 
   bridge.handleMessage(JSON.stringify({
     type: 'spotify_queue_update',
+    device_id: 'device-1',
     queue,
   }));
+  bridge.onSpotifyQueueUpdate((value) => received.push(value), true);
 
-  assert.deepEqual(received, [queue]);
+  assert.deepEqual(received, [queue, queue]);
+  assert.deepEqual(bridge.getSpotifyQueue('device-1'), queue);
+  assert.equal(bridge.getSpotifyQueue('device-2'), undefined);
   unsubscribe();
+});
+
+test('Spotify queue responses are cached for the selected device', () => {
+  const bridge = new WebSocketBridge('ws://localhost:61000');
+  const queue = { current_playing: null, queue: [] };
+
+  bridge.handleMessage(JSON.stringify({
+    type: 'response',
+    request_id: 'select-request',
+    command: 'spotify_select_device',
+    ok: true,
+    result: { device_id: 'device-1' },
+  }));
+  bridge.handleMessage(JSON.stringify({
+    type: 'response',
+    request_id: 'queue-request',
+    command: 'spotify_get_queue',
+    ok: true,
+    result: queue,
+  }));
+
+  assert.deepEqual(bridge.getSpotifyQueue('device-1'), queue);
 });

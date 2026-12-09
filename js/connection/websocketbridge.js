@@ -98,6 +98,10 @@ export class WebSocketBridge {
         this.spotifyQueueListeners = [];
         this.spotifyState = null;
         this.hasSpotifyState = false;
+        this.spotifyQueue = null;
+        this.spotifyQueueDeviceId = null;
+        this.hasSpotifyQueue = false;
+        this.spotifySelectedDeviceId = null;
         this.logListeners = [];
         this.connectionStateListeners = [];
         this.overlayListeners = [];
@@ -172,6 +176,10 @@ export class WebSocketBridge {
         this.sessionId = null;
         this.spotifyState = null;
         this.hasSpotifyState = false;
+        this.spotifyQueue = null;
+        this.spotifyQueueDeviceId = null;
+        this.hasSpotifyQueue = false;
+        this.spotifySelectedDeviceId = null;
         console.log(
             "[WebSocket] Connecting:",
             this.url
@@ -216,6 +224,10 @@ export class WebSocketBridge {
             this.sessionId = null;
             this.spotifyState = null;
             this.hasSpotifyState = false;
+            this.spotifyQueue = null;
+            this.spotifyQueueDeviceId = null;
+            this.hasSpotifyQueue = false;
+            this.spotifySelectedDeviceId = null;
             clearTimeout(this._sessionRefreshTimer);
             this._sessionRefreshTimer = null;
             clearTimeout(this._connectionHealthTimer);
@@ -363,8 +375,11 @@ export class WebSocketBridge {
                 break;
 
             case "spotify_queue_update":
+                this.spotifyQueue = data.queue;
+                this.spotifyQueueDeviceId = data.device_id ?? null;
+                this.hasSpotifyQueue = true;
                 this.spotifyQueueListeners.forEach((callback) => {
-                    callback(data.queue);
+                    callback(this.spotifyQueue);
                 });
                 break;
 
@@ -410,6 +425,20 @@ export class WebSocketBridge {
                 const requestId =
                     data.request_id;
 
+                if (data.ok && data.command === "spotify_select_device") {
+                    this.spotifySelectedDeviceId = data.result?.device_id ?? null;
+                } else if (data.ok && data.command === "spotify_clear_device") {
+                    this.spotifySelectedDeviceId = null;
+                } else if (
+                    data.ok &&
+                    data.command === "spotify_get_queue" &&
+                    data.result &&
+                    Array.isArray(data.result.queue)
+                ) {
+                    this.spotifyQueue = data.result;
+                    this.spotifyQueueDeviceId = this.spotifySelectedDeviceId;
+                    this.hasSpotifyQueue = true;
+                }
 
                 const callback =
                     this.pendingResponses.get(
@@ -757,13 +786,24 @@ export class WebSocketBridge {
         return this.hasSpotifyState ? this.spotifyState : undefined;
     }
 
-    onSpotifyQueueUpdate(callback) {
+    onSpotifyQueueUpdate(callback, emitCurrent = false) {
         this.spotifyQueueListeners.push(callback);
+        if (emitCurrent && this.hasSpotifyQueue) {
+            callback(this.spotifyQueue);
+        }
         return () => {
             this.spotifyQueueListeners = this.spotifyQueueListeners.filter(
                 (listener) => listener !== callback
             );
         };
+    }
+
+    getSpotifyQueue(deviceId = undefined) {
+        if (!this.hasSpotifyQueue) return undefined;
+        if (deviceId !== undefined && this.spotifyQueueDeviceId !== deviceId) {
+            return undefined;
+        }
+        return this.spotifyQueue;
     }
 
     onOverlayEvent(callback) {

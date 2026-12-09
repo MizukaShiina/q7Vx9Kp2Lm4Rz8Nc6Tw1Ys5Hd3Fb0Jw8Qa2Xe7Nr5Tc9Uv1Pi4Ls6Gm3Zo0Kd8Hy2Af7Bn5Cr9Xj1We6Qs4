@@ -128,6 +128,12 @@ h2 {
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+.panel-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .slot-panel {
   overflow: hidden;
 }
@@ -348,6 +354,107 @@ td:not(:first-child) {
   text-align: center;
 }
 
+body.stream-view-expanded {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  background: #090a12;
+}
+
+body.stream-view-expanded .stream-view {
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+body.stream-view-expanded .stream-header,
+body.stream-view-expanded .entrants-panel,
+body.stream-view-expanded .winner-panel {
+  display: none;
+}
+
+body.stream-view-expanded .slot-panel > .panel-header {
+  position: fixed;
+  z-index: 4;
+  top: 16px;
+  right: 16px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+
+body.stream-view-expanded .slot-panel > .panel-header > div:first-child,
+body.stream-view-expanded .slot-panel > .panel-header .panel-state {
+  display: none;
+}
+
+body.stream-view-expanded .stream-layout {
+  display: block;
+  height: 100%;
+  margin: 0;
+}
+
+body.stream-view-expanded .stream-main-column,
+body.stream-view-expanded .slot-panel {
+  height: 100%;
+}
+
+body.stream-view-expanded .stream-main-column {
+  gap: 0;
+}
+
+body.stream-view-expanded .slot-panel {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: #090a12;
+  box-shadow: none;
+}
+
+body.stream-view-expanded .slot-frame {
+  width: min(100vw, 177.7778vh);
+  height: min(100vh, 56.25vw);
+  aspect-ratio: 16 / 9;
+}
+
+body.stream-view-expanded .controls-panel {
+  position: fixed;
+  z-index: 4;
+  bottom: 16px;
+  left: 16px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(10, 15, 27, 0.82);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(12px);
+}
+
+body.stream-view-expanded .controls-panel > .panel-header {
+  display: none;
+}
+
+body.stream-view-expanded .control-buttons {
+  gap: 6px;
+  padding: 8px;
+}
+
+body.stream-view-expanded .view-toggle {
+  position: fixed;
+  z-index: 4;
+  top: 16px;
+  right: 16px;
+  min-height: 36px;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(10, 15, 27, 0.82);
+  color: #eef4ff;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(12px);
+}
+
 @media (max-width: 1080px) {
   .stream-layout {
     grid-template-columns: minmax(0, 1fr) minmax(310px, 0.85fr);
@@ -370,5 +477,17 @@ td:not(:first-child) {
   .entrants-panel {
     height: 60vh;
     min-height: 380px;
+  }
+
+  body.stream-view-expanded .controls-panel {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+  }
+
+  body.stream-view-expanded .control-buttons {
+    justify-content: center;
   }
 }

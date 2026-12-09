@@ -25,10 +25,20 @@
               <p class="eyebrow">Winner draw</p>
               <h2 id="giveaway-prize">Waiting for reward</h2>
             </div>
-            <span class="panel-state" id="slot-state">READY</span>
+            <div class="panel-header-actions">
+              <span class="panel-state" id="slot-state">READY</span>
+              <button
+                class="control-button control-button--quiet view-toggle"
+                id="stream-view-toggle"
+                type="button"
+                aria-controls="slot-frame"
+                aria-expanded="false"
+              >Expand view</button>
+            </div>
           </header>
           <iframe
             class="slot-frame"
+            id="slot-frame"
             src="./roll/index.html?obs=1"
             title="Giveaway slot machine"
             allow="autoplay"
