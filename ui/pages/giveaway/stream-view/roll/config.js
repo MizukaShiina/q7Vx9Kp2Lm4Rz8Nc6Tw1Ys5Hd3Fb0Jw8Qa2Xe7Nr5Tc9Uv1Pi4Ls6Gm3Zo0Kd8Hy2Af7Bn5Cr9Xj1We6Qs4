@@ -19,7 +19,7 @@ window.GS_CONFIG = {
     holdSpeed: 4,
     holdDuration: 2.5,
     decelSeconds: 6,
-    spinUpBeforeStopMs: 2200
+    spinUpBeforeStopMs: 1500
   },
 
   celebrateMs: 7000,

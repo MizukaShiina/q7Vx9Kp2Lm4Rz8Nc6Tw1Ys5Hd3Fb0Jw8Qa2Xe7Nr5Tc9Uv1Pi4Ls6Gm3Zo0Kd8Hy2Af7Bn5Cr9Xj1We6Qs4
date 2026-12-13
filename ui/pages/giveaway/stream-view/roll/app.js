@@ -22,6 +22,8 @@
 
   let state = 'idle';
   let pendingTimers = new Set();
+  let holdTimer = 0;
+  let spinStartedAt = 0;
 
   if (query.has('winner')) {
     const queryWinner = query.get('winner')?.trim();
@@ -44,6 +46,27 @@
   function clearScheduled() {
     pendingTimers.forEach(window.clearTimeout);
     pendingTimers.clear();
+    holdTimer = 0;
+  }
+
+  function clearHoldTimer() {
+    if (!holdTimer) return;
+    window.clearTimeout(holdTimer);
+    pendingTimers.delete(holdTimer);
+    holdTimer = 0;
+  }
+
+  function spinUpRemainingMs() {
+    return Math.max(
+      0,
+      settings.spinUpBeforeStopMs - (performance.now() - spinStartedAt)
+    );
+  }
+
+  function afterSpinUp(callback) {
+    const remaining = spinUpRemainingMs();
+    if (remaining === 0) callback();
+    else schedule(callback, remaining);
   }
 
   function setState(nextState) {
@@ -106,18 +129,34 @@
       reel.setNames(getParticipants());
 
       if (!reel.startSpin()) return false;
+      spinStartedAt = performance.now();
       effects.loopStart();
       setState('spinning');
       return true;
     },
 
     easeToHold() {
-      if (state !== 'spinning' || !reel.beginHold()) return false;
-      setState('holding');
+      if (state !== 'spinning') return false;
+      if (holdTimer) return true;
+
+      const beginHold = () => {
+        holdTimer = 0;
+        if (state !== 'spinning' || !reel.beginHold()) return false;
+        setState('holding');
+        return true;
+      };
+      const remaining = spinUpRemainingMs();
+
+      if (remaining > 0) holdTimer = schedule(beginHold, remaining);
+      else return beginHold();
       return true;
     },
 
     resumeSpin() {
+      if (state === 'spinning' && holdTimer) {
+        clearHoldTimer();
+        return true;
+      }
       if (state !== 'holding' || !reel.resumeSpin()) return false;
       setState('spinning');
       return true;
@@ -132,16 +171,15 @@
 
       const stopReel = () => {
         if (state !== 'spinning' && state !== 'holding') return;
+        clearHoldTimer();
         if (reel.decelerate(selectedWinner)) setState('decelerating');
       };
 
       if (state === 'idle') {
         if (!api.start()) return false;
-        schedule(stopReel, settings.spinUpBeforeStopMs);
-        return true;
       }
 
-      stopReel();
+      afterSpinUp(stopReel);
       return true;
     },
 
@@ -150,6 +188,7 @@
       if (!selectedWinner) return false;
 
       clearScheduled();
+      spinStartedAt = 0;
       effects.reset();
       if (Array.isArray(participants)) config.participants = participants;
       config.winner = selectedWinner;
@@ -163,6 +202,7 @@
       if (state !== 'reveal') return false;
 
       clearScheduled();
+      spinStartedAt = 0;
       effects.reset();
       reel.release();
       setState('idle');
@@ -171,6 +211,7 @@
 
     reset() {
       clearScheduled();
+      spinStartedAt = 0;
       effects.reset();
       reel.reset();
       reel.setNames(getParticipants());
