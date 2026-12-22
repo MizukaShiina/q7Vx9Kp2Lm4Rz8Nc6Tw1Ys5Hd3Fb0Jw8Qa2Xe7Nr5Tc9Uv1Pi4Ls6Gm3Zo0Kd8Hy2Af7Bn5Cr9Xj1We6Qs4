@@ -323,10 +323,15 @@
       <h2 id="giveaway-pity-curve-title">Pity curve</h2>
     </header>
     <div class="giveaway-modal__body">
+      <div class="pity-curve-toggle-row">
+        <label for="pity-enabled">Enable pity weighting</label>
+        <input id="pity-enabled" class="settings-toggle" type="checkbox" role="switch" />
+      </div>
       <div class="pity-curve-settings" aria-label="Pity settings">
         <label class="pity-curve-field"><span>Hard pity</span><input id="pity-hard-pity" type="number" min="1" step="1" inputmode="numeric" /></label>
         <label class="pity-curve-field"><span>Curve exponent</span><input id="pity-curve-exponent" type="number" min="0" step="any" inputmode="decimal" /></label>
         <label class="pity-curve-field"><span>Curve scale</span><input id="pity-curve-scale" type="number" min="0" step="any" inputmode="decimal" /></label>
+        <label class="pity-curve-field"><span>Weight per pity above threshold</span><input id="pity-post-hard-pity-weight" type="number" min="0" step="any" inputmode="decimal" /></label>
         <label class="pity-curve-field"><span>Max weight</span><input id="pity-max-weight" type="number" min="0.000001" step="any" inputmode="decimal" /></label>
       </div>
       <div class="pity-preview-settings">
@@ -340,7 +345,7 @@
       </div>
       <svg id="giveaway-pity-curve-chart" class="giveaway-pity-curve-chart" viewBox="0 0 720 420" role="img" aria-label="Effective selection weight by pity count"></svg>
       <p class="giveaway-pity-curve-description" id="giveaway-pity-curve-description">
-        Preview of one entrant's effective weight. The configured cap is applied after the selected tier multiplier and ticket count.
+        Preview of one entrant's effective weight. Above the hard-pity threshold, the configured weight is added per pity count. The cap applies after the tier multiplier and ticket count. Disabling pity affects roll weighting only; pity tracking continues.
       </p>
       <p class="giveaway-pity-curve-status" id="giveaway-pity-curve-status" aria-live="polite"></p>
     </div>

@@ -38,6 +38,8 @@ const SCHEDULER_KEY_OVERRIDES = new Set(['scheduler', 'winner_per_loop']);
 const WINNER_VERIFICATION_KEY_OVERRIDES = new Set(['winner_verification',]);
 const PITY_CURVE_SETTING_KEYS = new Set([
   'hard_pity',
+  'post_hard_pity_weight',
+  'pity_enabled',
   'giveaway_curve_exponent',
   'giveaway_curve_scale',
   'giveaway_max_weight',
@@ -61,6 +63,8 @@ const FIELD_LABELS = {
   entry_cost: 'Entry Cost',
   giveaway_max_entries: 'Max Entries',
   hard_pity: 'Hard Pity',
+  post_hard_pity_weight: 'Post-Hard-Pity Weight',
+  pity_enabled: 'Enable Pity Weighting',
   allow_session_duplicates: 'Allow Session Duplicates',
   allow_recent_winners: 'Allow Recent Winners',
   duplicate_check_count: 'Duplicate Check Count',
@@ -95,7 +99,9 @@ const FIELD_HINTS = {
   auto_start_giveaway: 'Enable or disable the auto start giveaway from IDLE (triggers when transitioning from Offline to Live)',
   entry_cost: 'Points required to buy a ticket',
   giveaway_max_entries: 'How many tickets one user can buy',
-  hard_pity: 'Guaranteed win after this many entries',
+  hard_pity: 'Threshold where additional post-hard-pity weight starts',
+  post_hard_pity_weight: 'Additional weight per pity count above the hard-pity threshold',
+  pity_enabled: 'Apply pity weighting to giveaway rolls',
   allow_session_duplicates: 'One user can win multiple times in the same session',
   allow_recent_winners: 'Let past winners enter again immediately',
   duplicate_check_count: 'Size of the recent winners cooldown list',

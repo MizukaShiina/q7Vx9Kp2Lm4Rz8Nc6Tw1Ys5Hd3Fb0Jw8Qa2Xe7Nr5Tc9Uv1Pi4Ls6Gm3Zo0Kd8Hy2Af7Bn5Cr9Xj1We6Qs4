@@ -164,7 +164,7 @@
       size,
       drag,
       gravity,
-      color: palette[Math.floor(Math.random() * palette.length)]
+      color: (window.GS_SKIN.confetti || palette)[Math.floor(Math.random() * (window.GS_SKIN.confetti || palette).length)]
     });
   }
 

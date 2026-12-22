@@ -27,6 +27,19 @@
             </div>
             <div class="panel-header-actions">
               <span class="panel-state" id="slot-state">READY</span>
+              <select class="control-button control-button--quiet" id="skin-select" aria-label="Reveal theme">
+                <option value="">Skin: config.js</option>
+                <option value="default">Default</option>
+                <option value="tomato">Tomato</option>
+                <option value="neon">Neon</option>
+                <option value="arcade">Arcade</option>
+                <option value="ticket">Ticket</option>
+                <option value="deep-sea">Deep Sea</option>
+                <option value="field-notes">Field Notes</option>
+                <option value="observatory">Observatory</option>
+                <option value="treasure-map">Treasure Map</option>
+                <option value="blank">Blank</option>
+              </select>
               <button
                 class="control-button control-button--quiet view-toggle"
                 id="stream-view-toggle"
@@ -53,6 +66,15 @@
             </div>
             <span class="preview-label">CONTROL PANEL</span>
           </header>
+          <div class="pity-weighting-control">
+            <div class="pity-weighting-control__header">
+              <label for="pity-weighting-toggle">Pity weighting</label>
+              <input id="pity-weighting-toggle" type="checkbox" role="switch" />
+            </div>
+            <p id="pity-weighting-note" class="pity-weighting-control__note" aria-live="polite">
+              Pity weighting is on.
+            </p>
+          </div>
           <div class="control-buttons" aria-label="Giveaway controls">
             <button class="control-button control-button--quiet" type="button" data-action="start" disabled>Start</button>
             <button class="control-button control-button--quiet" type="button" data-action="lock" disabled>Lock entries</button>

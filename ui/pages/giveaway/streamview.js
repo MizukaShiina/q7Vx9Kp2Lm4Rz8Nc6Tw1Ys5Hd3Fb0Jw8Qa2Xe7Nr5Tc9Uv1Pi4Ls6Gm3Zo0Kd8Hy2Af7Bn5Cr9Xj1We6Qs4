@@ -7,6 +7,7 @@ function displayText(value) {
 function createStreamSnapshot(state) {
   const runtime = state?.runtime || {};
   const cache = state?.cache || {};
+  const giveawayConfig = state?.giveaway?.config || {};
   const entries = Array.isArray(runtime.gw_entries_list)
     ? runtime.gw_entries_list
     : [];
@@ -18,6 +19,7 @@ function createStreamSnapshot(state) {
     title: displayText(runtime.gw_title) || 'Live giveaway',
     prize: displayText(runtime.gw_prize),
     giveawayState: displayText(runtime.gw_state) || 'IDLE',
+    pityEnabled: giveawayConfig.pity_enabled !== false,
     winnersCount: Number(runtime.gw_winners_count) || 0,
     entries: entries.map((entry) => ({
       username: displayText(entry?.username || entry?.twitch_username),
@@ -50,7 +52,7 @@ export function init({ state, button, onError = console.error, onAction }) {
 
       let result;
       try {
-        result = await onAction?.(request.action);
+        result = await onAction?.(request.action, request.payload);
         if (!result || typeof result.ok !== 'boolean') {
           result = { ok: false, error: 'The Giveaway action did not return a result.' };
         }

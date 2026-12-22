@@ -1,0 +1,182 @@
+@import url("../_non-slot-base.css");
+
+#stage {
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(221, 207, 159, .25), transparent 52%),
+    repeating-linear-gradient(0deg, transparent 0 59px, rgba(97, 112, 78, .09) 60px),
+    linear-gradient(135deg, #394b3b, #17271f 55%, #101a17);
+}
+
+.bezel {
+  top: 220px;
+  width: 700px;
+  height: 350px;
+  padding: 18px;
+  border: 2px solid #9a8b61;
+  border-radius: 12px 28px 12px 28px;
+  background: linear-gradient(135deg, #e6d9b4, #b9aa7c);
+  box-shadow: 14px 18px 0 rgba(6, 14, 9, .35), 0 0 50px rgba(214, 196, 137, .12);
+}
+
+.window {
+  border: 1px solid rgba(108, 91, 56, .55);
+  border-radius: 4px 18px 4px 18px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 41px, rgba(104, 119, 83, .11) 42px),
+    linear-gradient(145deg, #e6dfc7, #c9c19f);
+  perspective: 1000px;
+}
+
+.face span {
+  color: #405344;
+  font-family: Georgia, serif;
+  font-size: 29px;
+  font-style: italic;
+  text-shadow: none;
+}
+
+.face.center span {
+  color: #203d2c;
+  text-shadow: 0 1px #fff3d3, 0 0 15px rgba(127, 163, 91, .55);
+}
+
+.theme-heading {
+  color: #e7d8af;
+  font-family: Georgia, serif;
+  font-size: 27px;
+  font-weight: 500;
+  letter-spacing: 12px;
+}
+
+.theme-caption {
+  color: #c8c69e;
+  font-family: Georgia, serif;
+  font-style: italic;
+  letter-spacing: 2px;
+  text-transform: none;
+}
+
+.leaf {
+  position: absolute;
+  width: 42px;
+  height: 72px;
+  border: 1px solid rgba(176, 202, 132, .76);
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, rgba(197, 217, 153, .6), rgba(54, 91, 61, .15));
+  transform: rotate(38deg);
+}
+
+.leaf-one { left: 12px; top: 270px; }
+.leaf-two { right: 12px; top: 355px; transform: rotate(218deg); }
+
+.pressed-flower {
+  position: absolute;
+  right: 65px;
+  bottom: 90px;
+  color: #d5bd79;
+  font-size: 54px;
+  opacity: .72;
+}
+
+#stage[data-state="spinning"] .leaf-one,
+#stage[data-state="decelerating"] .leaf-one {
+  animation: leaf-sway 1.8s ease-in-out infinite alternate;
+}
+
+#stage[data-state="holding"] .pressed-flower {
+  transform: rotate(-12deg) scale(1.1);
+}
+
+#stage[data-state="reveal"] .pressed-flower {
+  color: #f3db8e;
+  text-shadow: 0 0 22px rgba(221, 191, 110, .7);
+}
+
+@keyframes leaf-sway {
+  to { transform: rotate(52deg); }
+}
+
+.theme-heading { top: 36px; }
+.theme-caption { top: 82px; }
+
+.journal-page {
+  position: absolute;
+  left: 42px;
+  top: 205px;
+  width: 636px;
+  height: 400px;
+  padding: 42px 55px;
+  border: 1px solid rgba(105, 92, 63, .5);
+  border-radius: 3px 22px 5px 16px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 47px, rgba(85, 111, 81, .14) 48px),
+    linear-gradient(105deg, #f1e8ce, #d6c9a5);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .35), inset 14px 0 20px rgba(99, 79, 53, .13);
+  color: #485c47;
+  text-align: left;
+  transform: rotate(-1deg);
+}
+
+.page-index {
+  color: #8c7655;
+  font: 12px Georgia, serif;
+  letter-spacing: 3px;
+}
+
+.page-rule {
+  width: 100%;
+  margin: 18px 0 26px;
+  border-top: 1px solid rgba(103, 132, 93, .38);
+}
+
+.journal-page .skin-status {
+  margin-bottom: 14px;
+  color: #7d8b63;
+  font-family: Georgia, serif;
+  letter-spacing: 3px;
+}
+
+.journal-page .draw-name {
+  min-height: 52px;
+  color: #354e3b;
+  font: italic 700 34px/1.35 Georgia, serif;
+  text-shadow: 0 1px #fff9e8;
+}
+
+.page-note {
+  margin-top: 16px;
+  color: #8c7655;
+  font: italic 16px Georgia, serif;
+}
+
+.page-stamp {
+  position: absolute;
+  right: 38px;
+  bottom: 25px;
+  color: rgba(170, 104, 82, .56);
+  font-size: 62px;
+  transform: rotate(14deg);
+}
+
+.leaf-one { left: 8px; top: 270px; }
+.leaf-two { right: 10px; top: 420px; }
+.pressed-flower { right: 12px; bottom: 54px; }
+
+#stage[data-state="spinning"] .journal-page,
+#stage[data-state="decelerating"] .journal-page {
+  animation: page-rustle .32s ease-in-out infinite alternate;
+}
+
+#stage[data-state="holding"] .journal-page {
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .35), inset 14px 0 20px rgba(99, 79, 53, .13), 0 0 0 5px rgba(166, 200, 117, .2);
+}
+
+#stage[data-state="reveal"] .page-stamp {
+  color: #bd684e;
+  text-shadow: 0 0 16px rgba(190, 110, 75, .35);
+}
+
+@keyframes page-rustle {
+  from { transform: rotate(-1deg) translateX(-2px); }
+  to { transform: rotate(1deg) translateX(2px); }
+}

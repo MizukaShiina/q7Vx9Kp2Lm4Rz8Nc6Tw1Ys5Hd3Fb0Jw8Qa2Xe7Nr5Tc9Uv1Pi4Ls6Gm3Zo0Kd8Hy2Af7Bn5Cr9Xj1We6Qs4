@@ -1,0 +1,154 @@
+#halo,
+.side,
+.crown,
+.deck,
+.gems,
+#floor,
+#machine::before,
+#machine::after,
+.front::before,
+.front::after,
+.bezel::before,
+#stage::before,
+#stage::after {
+  display: none !important;
+}
+
+#stage {
+  background-color: #07131d;
+}
+
+#machine,
+#machine[data-state="reveal"] {
+  width: 720px;
+  height: 790px;
+  filter: none;
+  animation: none;
+}
+
+.front {
+  left: 0;
+  top: 0;
+  width: 720px;
+  height: 790px;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bezel {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 18px;
+}
+
+.window {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  box-shadow: none;
+}
+
+.window::before,
+.band,
+.streaks,
+.shade,
+.glass,
+.beam,
+.flash {
+  display: none;
+}
+
+.face span {
+  overflow: hidden;
+  color: #f5f7fb;
+  font: 700 31px/1.1 "Segoe UI", sans-serif;
+  letter-spacing: 1px;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .7);
+}
+
+.face.center span {
+  color: #fff;
+  text-shadow: 0 0 18px var(--accent), 0 2px 8px rgba(0, 0, 0, .7);
+}
+
+.skin-machine {
+  color: #fff;
+  font-family: "Segoe UI", sans-serif;
+  text-align: center;
+}
+
+.theme-heading {
+  position: absolute;
+  top: 28px;
+  left: -100px;
+  right: -100px;
+  color: #fff;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 10px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .8);
+}
+
+.theme-caption {
+  position: absolute;
+  top: 76px;
+  left: -100px;
+  right: -100px;
+  color: rgba(255, 255, 255, .72);
+  font-size: 14px;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+}
+
+#machine[data-state="spinning"] .theme-heading,
+#machine[data-state="decelerating"] .theme-heading {
+  animation: theme-drift 1.4s ease-in-out infinite alternate;
+}
+
+#machine[data-state="reveal"] .theme-heading {
+  animation: theme-reveal .7s ease-out both;
+}
+
+@keyframes theme-drift {
+  from { transform: translateY(0); }
+  to { transform: translateY(-5px); }
+}
+
+@keyframes theme-reveal {
+  from { opacity: .35; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+#machine .front,
+#machine .bezel {
+  display: none !important;
+}
+
+.skin-machine {
+  overflow: visible;
+}
+
+.skin-status {
+  color: rgba(255, 255, 255, .64);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+}
+
+.skin-status::before { content: "READY"; }
+#stage[data-state="spinning"] .skin-status::before { content: "SEARCHING"; }
+#stage[data-state="holding"] .skin-status::before { content: "SIGNAL HELD"; }
+#stage[data-state="decelerating"] .skin-status::before { content: "LOCKING IN"; }
+#stage[data-state="reveal"] .skin-status::before { content: "WINNER FOUND"; }
+
+[data-skin-candidate] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

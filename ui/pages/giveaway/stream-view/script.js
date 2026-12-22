@@ -5,6 +5,8 @@ const winnerElement = document.getElementById('winner-name');
 const slotStateElement = document.getElementById('slot-state');
 const entrantCountElement = document.getElementById('entrant-count');
 const entrantsBody = document.getElementById('entrants-body');
+const pityWeightingToggle = document.getElementById('pity-weighting-toggle');
+const pityWeightingNote = document.getElementById('pity-weighting-note');
 const slotFrame = document.querySelector('.slot-frame');
 const streamViewToggle = document.getElementById('stream-view-toggle');
 const toastElement = document.getElementById('stream-toast');
@@ -23,6 +25,7 @@ let currentAction = null;
 let confirmedAction = null;
 let pendingWinner = '';
 let toastTimer = 0;
+let pityToggleSaving = false;
 
 function setExpandedView(expanded) {
   document.body.classList.toggle('stream-view-expanded', expanded);
@@ -79,6 +82,11 @@ function showNotice(message, tone = 'info', duration = 5000) {
 function render(snapshot) {
   if (!snapshot || typeof snapshot !== 'object') return;
 
+  if (!pityToggleSaving && pityWeightingToggle) {
+    pityWeightingToggle.checked = snapshot.pityEnabled !== false;
+    updatePityWeightingNote();
+  }
+
   const giveawayState = snapshot.giveawayState || 'IDLE';
   const entries = Array.isArray(snapshot.entries) ? snapshot.entries : [];
   titleElement.textContent = snapshot.title || 'Live giveaway';
@@ -128,6 +136,48 @@ function updateActionButtons(snapshot = latestSnapshot) {
       const winnerNumber = (Number(snapshot?.winnersCount) || 0) + 1;
       button.textContent = `Roll winner #${winnerNumber}`;
     }
+  }
+  if (pityWeightingToggle) {
+    pityWeightingToggle.disabled = currentAction !== null || pityToggleSaving;
+  }
+}
+
+function updatePityWeightingNote(enabled = pityWeightingToggle?.checked === true) {
+  if (!pityWeightingNote) return;
+  pityWeightingNote.textContent = enabled
+    ? 'Pity weighting is on: pity bonuses affect odds.'
+    : 'Pity weighting is off: tracking continues, but ticket counts and subscriber multipliers still affect odds.';
+}
+
+async function savePityWeighting(enabled) {
+  if (pityToggleSaving) return;
+  const api = window.electronAPI;
+  if (typeof api?.requestGiveawayStreamViewAction !== 'function') {
+    showNotice('The StreamView action bridge is unavailable.', 'error', 0);
+    pityWeightingToggle.checked = latestSnapshot?.pityEnabled !== false;
+    updatePityWeightingNote();
+    return;
+  }
+
+  pityToggleSaving = true;
+  updateActionButtons();
+  showNotice('Saving pity weighting…', 'info', 0);
+  try {
+    const result = await api.requestGiveawayStreamViewAction(
+      'pity-toggle',
+      { enabled }
+    );
+    if (!result || result.ok !== true) {
+      throw new Error(result?.error || 'Failed to save pity weighting.');
+    }
+    showNotice(result.message || 'Pity weighting saved.', 'success');
+  } catch (error) {
+    pityWeightingToggle.checked = latestSnapshot?.pityEnabled !== false;
+    updatePityWeightingNote();
+    showNotice(error instanceof Error ? error.message : String(error), 'error', 0);
+  } finally {
+    pityToggleSaving = false;
+    updateActionButtons();
   }
 }
 
@@ -288,6 +338,11 @@ for (const button of actionButtons) {
   });
 }
 
+pityWeightingToggle?.addEventListener('change', () => {
+  updatePityWeightingNote();
+  savePityWeighting(pityWeightingToggle.checked);
+});
+
 streamViewToggle.addEventListener('click', () => {
   setExpandedView(!document.body.classList.contains('stream-view-expanded'));
 });
@@ -351,6 +406,36 @@ window.addEventListener('message', (event) => {
     }
   }
 });
+
+// ---------- Slot skin picker ----------
+const skinSelect = document.getElementById('skin-select');
+let activeSkin = '';
+
+function loadSkin(skin) {
+  activeSkin = skin;
+  slotReady = false;
+  queuedSlotMessages = [];
+  slotFrame.src = './roll/index.html?obs=1' + (skin ? `&skin=${encodeURIComponent(skin)}` : '');
+  setSlotPhase('idle');
+  // Queues the names (and winner, if any) until the new skin says it is ready.
+  if (latestSnapshot) syncSlot(latestSnapshot, null);
+}
+
+skinSelect.addEventListener('change', () => {
+  if (currentAction !== null || slotPhase === 'holding' || slotPhase === 'decelerating') {
+    skinSelect.value = activeSkin;
+    showNotice('Wait for the draw to finish before changing skins.', 'info');
+    return;
+  }
+  try { localStorage.setItem('slotSkin', skinSelect.value); } catch (error) { /* not saved */ }
+  loadSkin(skinSelect.value);
+});
+
+try {
+  skinSelect.value = localStorage.getItem('slotSkin') || '';
+} catch (error) { /* use config.js */ }
+if (skinSelect.selectedIndex < 0) skinSelect.value = '';
+if (skinSelect.value) loadSkin(skinSelect.value);
 
 if (typeof window.electronAPI?.onGiveawayStreamViewState === 'function') {
   window.electronAPI.onGiveawayStreamViewState(receiveSnapshot);

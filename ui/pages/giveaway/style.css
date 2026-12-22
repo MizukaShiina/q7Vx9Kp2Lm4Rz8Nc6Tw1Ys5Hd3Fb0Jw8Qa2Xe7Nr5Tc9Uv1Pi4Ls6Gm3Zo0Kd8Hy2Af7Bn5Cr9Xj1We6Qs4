@@ -1318,8 +1318,22 @@
 
 .pity-curve-settings {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
   gap: 0.7rem;
+}
+
+.pity-curve-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.8rem;
+  border: 1px solid rgba(56, 189, 248, 0.12);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.16);
+  color: #effaff;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .pity-preview-settings {

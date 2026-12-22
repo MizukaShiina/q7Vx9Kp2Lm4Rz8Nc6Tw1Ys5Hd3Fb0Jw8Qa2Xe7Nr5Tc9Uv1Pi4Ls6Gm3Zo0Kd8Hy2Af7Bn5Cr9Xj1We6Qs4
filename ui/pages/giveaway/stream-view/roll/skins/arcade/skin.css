@@ -1,0 +1,16 @@
+#halo,.side,.crown,.deck,.gems,#floor,#machine::before,#machine::after,.front::before,.front::after,.bezel::before,#stage::before { display: none; }
+.front { border: 0; background: none; box-shadow: none; }
+#machine, #machine[data-state="reveal"] { filter: none; }
+.title { position: absolute; left: -40px; right: -40px; text-align: center; }
+#stage { background: repeating-conic-gradient(#2b1a6b 0 25%, #221355 0 50%) 0 0 / 80px 80px; }
+.front { top: 20px; height: 750px; background: #e0262f; border: 12px solid #111; border-radius: 40px 40px 8px 8px; box-shadow: 18px 18px 0 rgba(0,0,0,.5); }
+.bezel { top: 150px; border-radius: 0; background: #111; border: 8px solid #ffd400; box-shadow: none; }
+.window { border-radius: 0; background: #06210f; }
+.face span { font: 700 34px "Courier New", monospace; color: #48ff7a; }
+.face.center span { color: #ffd400; }
+.title { font: 900 42px "Courier New", monospace; color: #111; }
+.marquee { top: 60px; left: 90px; right: 90px; padding: 14px 0; background: #ffd400; border: 6px solid #111; }
+.coin { top: 545px; color: #fff; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.joy { position: absolute; left: 325px; top: 640px; width: 70px; height: 70px; border-radius: 50%; background: #007aff; border: 8px solid #111; }
+#machine[data-state="reveal"] .bezel { animation: blink .4s steps(2) 6; border-color: #fff; }

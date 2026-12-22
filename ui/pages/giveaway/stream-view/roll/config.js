@@ -1,6 +1,9 @@
 // StreamView slot content and presentation settings.
 // The StreamView host can supply live participants and a winner later.
 window.GS_CONFIG = {
+  // Change this word to switch skins (a folder name inside skins/).
+  skin: 'tomato',
+
   participants: [],
   winner: '',
 

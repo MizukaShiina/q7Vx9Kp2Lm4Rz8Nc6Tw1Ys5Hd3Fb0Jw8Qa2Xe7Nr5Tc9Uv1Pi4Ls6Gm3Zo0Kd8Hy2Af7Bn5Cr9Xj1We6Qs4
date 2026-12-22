@@ -150,9 +150,11 @@ window.pageControllers.giveaway = function (streamViewModule) {
     const pityCurveSave = document.getElementById("giveaway-pity-curve-save");
     const pityCurveChart = document.getElementById("giveaway-pity-curve-chart");
     const pityCurveStatus = document.getElementById("giveaway-pity-curve-status");
+    const pityEnabledInput = document.getElementById("pity-enabled");
     const pityHardPityInput = document.getElementById("pity-hard-pity");
     const pityCurveExponentInput = document.getElementById("pity-curve-exponent");
     const pityCurveScaleInput = document.getElementById("pity-curve-scale");
+    const pityPostHardPityWeightInput = document.getElementById("pity-post-hard-pity-weight");
     const pityMaxWeightInput = document.getElementById("pity-max-weight");
     const pityPreviewTier = document.getElementById("pity-preview-tier");
     const pityPreviewTickets = document.getElementById("pity-preview-tickets");
@@ -334,6 +336,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
         { key: 'hard_pity', input: pityHardPityInput, label: 'Hard pity' },
         { key: 'giveaway_curve_exponent', input: pityCurveExponentInput, label: 'Curve exponent' },
         { key: 'giveaway_curve_scale', input: pityCurveScaleInput, label: 'Curve scale' },
+        { key: 'post_hard_pity_weight', input: pityPostHardPityWeightInput, label: 'Post-hard-pity weight' },
         { key: 'giveaway_max_weight', input: pityMaxWeightInput, label: 'Max weight' },
     ];
 
@@ -347,6 +350,9 @@ window.pageControllers.giveaway = function (streamViewModule) {
             }
             values[key] = Number(input.value);
         }
+        if (!pityEnabledInput) {
+            return { error: 'Pity weighting control is unavailable.' };
+        }
 
         const tickets = Number(pityPreviewTickets?.value);
         if (
@@ -355,6 +361,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
             values.hard_pity < 1 ||
             values.giveaway_curve_exponent < 0 ||
             values.giveaway_curve_scale < 0 ||
+            values.post_hard_pity_weight < 0 ||
             values.giveaway_max_weight <= 0 ||
             !Number.isInteger(tickets) ||
             tickets < 1 ||
@@ -383,6 +390,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
 
         return {
             values,
+            pityEnabled: pityEnabledInput.checked,
             tickets,
             multiplier,
             tierName: pityPreviewTier?.selectedOptions[0]?.textContent || 'None',
@@ -401,17 +409,21 @@ window.pageControllers.giveaway = function (streamViewModule) {
             return;
         }
 
-        const { values, tickets, multiplier, tierName } = draft;
+        const { values, pityEnabled, tickets, multiplier, tierName } = draft;
         const hardPity = values.hard_pity;
-        const sampleCount = Math.min(hardPity, 200);
+        const chartMaxPity = hardPity * 2;
+        const sampleCount = Math.min(chartMaxPity, 200);
         const points = [];
 
         for (let i = 0; i <= sampleCount; i += 1) {
-            const pity = (i / sampleCount) * hardPity;
+            const pity = (i / sampleCount) * chartMaxPity;
             const progress = Math.min(pity / Math.max(1, hardPity), 1);
-            const baseWeight = 1 + (progress ** values.giveaway_curve_exponent) * values.giveaway_curve_scale;
+            const curveWeight = 1 + (progress ** values.giveaway_curve_exponent) * values.giveaway_curve_scale;
+            const pityWeight = pityEnabled
+                ? curveWeight + Math.max(0, pity - hardPity) * values.post_hard_pity_weight
+                : 1;
             const weight = Math.min(
-                baseWeight * multiplier * tickets,
+                pityWeight * multiplier * tickets,
                 values.giveaway_max_weight
             );
             points.push({ pity, weight });
@@ -430,15 +442,15 @@ window.pageControllers.giveaway = function (streamViewModule) {
         const padding = { left: 78, right: 24, top: 24, bottom: 66 };
         const plotWidth = width - padding.left - padding.right;
         const plotHeight = height - padding.top - padding.bottom;
-        const x = (pity) => padding.left + (pity / hardPity) * plotWidth;
+        const x = (pity) => padding.left + (pity / chartMaxPity) * plotWidth;
         const y = (weight) =>
             padding.top + ((maxWeight - weight) / (maxWeight - minWeight)) * plotHeight;
-        const xDivisions = Math.min(5, hardPity);
+        const xDivisions = Math.min(5, chartMaxPity);
         const grid = [];
 
         for (let i = 0; i <= xDivisions; i += 1) {
             const chartX = padding.left + (i / xDivisions) * plotWidth;
-            const pityLabel = Math.round((i / xDivisions) * hardPity);
+            const pityLabel = Math.round((i / xDivisions) * chartMaxPity);
             grid.push(`
                 <line class="curve-grid" x1="${chartX}" y1="${padding.top}" x2="${chartX}" y2="${height - padding.bottom}" />
                 <text class="curve-label" x="${chartX}" y="${height - padding.bottom + 22}" text-anchor="middle">${pityLabel}</text>
@@ -469,7 +481,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
             <text class="curve-axis-label" x="18" y="${padding.top + plotHeight / 2}" text-anchor="middle" transform="rotate(-90 18 ${padding.top + plotHeight / 2})">Effective weight</text>
         `;
         pityCurveStatus.textContent =
-            `Weight: ${points[0].weight.toFixed(2)}× → ${points[points.length - 1].weight.toFixed(2)}×  |  ${tierName} ${multiplier.toFixed(2)}×  |  ${tickets} ticket${tickets === 1 ? '' : 's'}  |  Cap ${values.giveaway_max_weight}`;
+            `Pity ${pityEnabled ? 'enabled' : 'disabled'}  |  Weight: ${points[0].weight.toFixed(2)}× → ${points[points.length - 1].weight.toFixed(2)}×  |  ${tierName} ${multiplier.toFixed(2)}×  |  ${tickets} ticket${tickets === 1 ? '' : 's'}  |  Cap ${values.giveaway_max_weight}`;
         if (pityCurveSave) pityCurveSave.disabled = pityCurveSaving;
     }
 
@@ -477,6 +489,9 @@ window.pageControllers.giveaway = function (streamViewModule) {
         const config = window.state?.giveaway?.config;
         for (const { key, input } of pitySettingInputs) {
             if (input) input.value = config?.[key] ?? '';
+        }
+        if (pityEnabledInput) {
+            pityEnabledInput.checked = config?.pity_enabled !== false;
         }
 
         const maxEntries = Number(config?.giveaway_max_entries);
@@ -513,6 +528,9 @@ window.pageControllers.giveaway = function (streamViewModule) {
                 changed[key] = draft.values[key];
             }
         }
+        if (config.pity_enabled !== draft.pityEnabled) {
+            changed.pity_enabled = draft.pityEnabled;
+        }
 
         if (Object.keys(changed).length === 0) {
             showToast('No pity settings changed.', 'info');
@@ -528,6 +546,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
 
         pityCurveSaving = true;
         pityCurveSave.disabled = true;
+        if (pityEnabledInput) pityEnabledInput.disabled = true;
         pitySettingInputs.forEach(({ input }) => {
             if (input) input.disabled = true;
         });
@@ -540,6 +559,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
             showToast('Failed to save pity settings.', 'error');
         } finally {
             pityCurveSaving = false;
+            if (pityEnabledInput) pityEnabledInput.disabled = false;
             pitySettingInputs.forEach(({ input }) => {
                 if (input) input.disabled = false;
             });
@@ -552,6 +572,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
     pitySettingInputs.forEach(({ input }) => {
         input?.addEventListener('input', renderPityCurve);
     });
+    pityEnabledInput?.addEventListener('change', renderPityCurve);
     pityPreviewTier?.addEventListener('change', renderPityCurve);
     pityPreviewTickets?.addEventListener('input', renderPityCurve);
 
@@ -1500,7 +1521,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
         );
     }
 
-    async function executeGiveawayStreamAction(action) {
+    async function executeGiveawayStreamAction(action, payload) {
         const commands = {
             start: ['start_giveaway', 'Giveaway started.'],
             lock: ['lock_giveaway', 'Entries locked.'],
@@ -1509,6 +1530,30 @@ window.pageControllers.giveaway = function (streamViewModule) {
 
         if (action === 'roll') return rollNextWinner();
         if (action === 'reset') return resetGiveaway();
+        if (action === 'pity-toggle') {
+            if (typeof payload?.enabled !== 'boolean') {
+                return { ok: false, error: 'The pity weighting value is invalid.' };
+            }
+            const saveChanges = window.giveawaySettings?.saveGiveawayChanges;
+            if (typeof saveChanges !== 'function') {
+                return { ok: false, error: 'Giveaway settings are not ready to save.' };
+            }
+            const currentEnabled =
+                window.state?.giveaway?.config?.pity_enabled !== false;
+            if (currentEnabled === payload.enabled) {
+                return {
+                    ok: true,
+                    message: `Pity weighting is already ${payload.enabled ? 'on' : 'off'}.`,
+                };
+            }
+            const saved = await saveChanges({ pity_enabled: payload.enabled });
+            return saved
+                ? {
+                    ok: true,
+                    message: `Pity weighting ${payload.enabled ? 'enabled' : 'disabled'}.`,
+                }
+                : { ok: false, error: 'Failed to save pity weighting.' };
+        }
         if (action === 'pity-curve') {
             if (!pityCurveToggle || !pityCurveModal) {
                 return { ok: false, error: 'The pity curve controls are unavailable.' };
