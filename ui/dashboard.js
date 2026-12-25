@@ -38,8 +38,8 @@ const pageMeta = {
     summary: 'Inspect and trigger the command set used for chat and stream management.',
   },
   streamdeck: {
-    subtitle: 'Shortcut action board and configuration preview.',
-    summary: 'Preview shortcut mappings and send generic actions through the bot connection.',
+    subtitle: 'Control desktop actions from Stream Deck.',
+    summary: 'Toggle Chat PiP with a global shortcut or the WebUI action board.',
   },
   spotify: {
     subtitle: 'Spotify Connect playback controls.',

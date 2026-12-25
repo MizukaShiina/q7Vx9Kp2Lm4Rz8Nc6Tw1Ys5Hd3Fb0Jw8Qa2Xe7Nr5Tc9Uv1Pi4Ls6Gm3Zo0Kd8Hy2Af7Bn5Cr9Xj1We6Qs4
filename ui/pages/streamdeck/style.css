@@ -23,6 +23,11 @@
   color: #f6f8ff;
 }
 
+.streamdeck-notice .streamdeck-keys {
+  margin-top: 0;
+  vertical-align: middle;
+}
+
 .streamdeck-notice__icon {
   display: grid;
   place-items: center;
@@ -55,76 +60,6 @@
   text-align: right;
 }
 
-.streamdeck-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  gap: 12px;
-}
-
-.streamdeck-card {
-  display: flex;
-  min-height: 206px;
-  flex-direction: column;
-  padding: 13px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 13px;
-  background:
-    radial-gradient(circle at 100% 0, rgba(0, 242, 255, 0.055), transparent 42%),
-    rgba(255, 255, 255, 0.025);
-  transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
-}
-
-.streamdeck-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 242, 255, 0.24);
-  background-color: rgba(255, 255, 255, 0.04);
-}
-
-.streamdeck-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.streamdeck-card__icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid currentColor;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.04);
-  font-size: 0.95rem;
-}
-
-.streamdeck-card__icon--cyan { color: #2be0ff; }
-.streamdeck-card__icon--violet { color: #b19aff; }
-.streamdeck-card__icon--pink { color: #ff83bd; }
-.streamdeck-card__icon--amber { color: #ffc66d; }
-
-.streamdeck-card__tag {
-  padding: 3px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 999px;
-  color: #8d95ab;
-  font-size: 0.65rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.streamdeck-card h4 {
-  margin: 13px 0 4px;
-  color: #f6f8ff;
-  font-size: 0.9rem;
-}
-
-.streamdeck-card p {
-  margin: 0;
-  color: #8d95ab;
-  font-size: 0.74rem;
-  line-height: 1.45;
-}
-
 .streamdeck-keys {
   display: inline-flex;
   align-items: center;
@@ -146,12 +81,8 @@
   text-align: center;
 }
 
-.streamdeck-card__button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  margin-top: auto;
+.streamdeck-edit-button,
+.streamdeck-editor__capture {
   padding: 8px 10px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
@@ -163,40 +94,133 @@
   transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
 }
 
-.streamdeck-card__button:hover,
-.streamdeck-card__button:focus-visible {
+.streamdeck-edit-button:hover,
+.streamdeck-edit-button:focus-visible,
+.streamdeck-editor__capture:hover,
+.streamdeck-editor__capture:focus-visible {
   border-color: rgba(0, 242, 255, 0.3);
   background: rgba(0, 242, 255, 0.08);
   color: #2be0ff;
 }
 
-.streamdeck-config {
-  padding: 14px;
+.streamdeck-edit-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
-.streamdeck-config .panel-card__header {
-  margin-bottom: 10px;
+.streamdeck-edit-button--primary {
+  border-color: rgba(0, 242, 255, 0.3);
+  background: rgba(0, 242, 255, 0.08);
+  color: #2be0ff;
 }
 
-.streamdeck-config__row {
+.streamdeck-action-card {
   display: grid;
-  grid-template-columns: minmax(120px, 1fr) auto minmax(90px, 0.7fr);
+  grid-template-columns: minmax(0, 1fr) minmax(130px, auto) auto;
   align-items: center;
-  gap: 12px;
-  padding: 9px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  gap: 18px;
+  padding: 15px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 0 0, rgba(0, 242, 255, 0.055), transparent 38%),
+    rgba(255, 255, 255, 0.025);
   color: #c7d1e4;
   font-size: 0.78rem;
 }
 
-.streamdeck-config__row .streamdeck-keys {
+.streamdeck-action-card__identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.streamdeck-action-card__icon {
+  display: grid;
+  flex: 0 0 34px;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(43, 224, 255, 0.32);
+  border-radius: 9px;
+  background: rgba(0, 242, 255, 0.06);
+  color: #2be0ff;
+  font-size: 0.9rem;
+}
+
+.streamdeck-action-card__identity h4 {
+  margin: 0;
+  color: #f6f8ff;
+  font-size: 0.84rem;
+}
+
+.streamdeck-action-card__identity p {
+  margin: 4px 0 0;
+  color: #8d95ab;
+  font-size: 0.7rem;
+}
+
+.streamdeck-action-card__shortcut {
+  display: flex;
+  min-width: 130px;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 18px;
+  border-left: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.streamdeck-action-card__label {
+  color: #8d95ab;
+  font-size: 0.65rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.streamdeck-action-card__shortcut .streamdeck-keys {
   margin-top: 0;
 }
 
-.streamdeck-config__state {
+.streamdeck-action-card__controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 18px;
+  border-left: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.streamdeck-editor {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(180px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.streamdeck-editor[hidden] {
+  display: none;
+}
+
+.streamdeck-editor__capture {
+  min-width: 180px;
+  text-align: left;
+}
+
+.streamdeck-editor__capture.is-listening {
+  border-color: rgba(0, 242, 255, 0.3);
+  color: #2be0ff;
+}
+
+.streamdeck-editor__hint {
   color: #8d95ab;
   font-size: 0.7rem;
-  text-align: right;
+}
+
+.streamdeck-editor__actions {
+  display: flex;
+  gap: 7px;
 }
 
 @media (max-width: 680px) {
@@ -208,15 +232,60 @@
   .streamdeck-status {
     text-align: left;
   }
+
+  .streamdeck-action-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+
+  .streamdeck-action-card__identity {
+    grid-column: 1 / -1;
+  }
+
+  .streamdeck-action-card__shortcut {
+    min-width: 0;
+    padding: 12px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    border-left: 0;
+  }
+
+  .streamdeck-action-card__controls {
+    justify-content: flex-end;
+    padding: 12px 0 0 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+  }
 }
 
 @media (max-width: 460px) {
-  .streamdeck-config__row {
-    grid-template-columns: 1fr auto;
+  .streamdeck-action-card {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 14px;
   }
 
-  .streamdeck-config__state {
-    grid-column: 1 / -1;
-    text-align: left;
+  .streamdeck-action-card__identity {
+    grid-column: 1;
+  }
+
+  .streamdeck-action-card__shortcut {
+    padding-top: 12px;
+  }
+
+  .streamdeck-action-card__controls {
+    justify-content: flex-start;
+    padding: 12px 0 0;
+    border-left: 0;
+  }
+
+  .streamdeck-editor {
+    grid-template-columns: 1fr;
+  }
+
+  .streamdeck-editor__capture {
+    width: 100%;
+  }
+
+  .streamdeck-editor__actions {
+    justify-content: flex-end;
   }
 }

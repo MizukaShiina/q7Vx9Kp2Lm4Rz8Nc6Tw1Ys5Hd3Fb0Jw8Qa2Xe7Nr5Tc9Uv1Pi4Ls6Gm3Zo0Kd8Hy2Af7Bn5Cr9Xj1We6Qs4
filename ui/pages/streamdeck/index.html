@@ -1,62 +1,42 @@
 <section class="page-shell streamdeck-shell">
   <div class="streamdeck-notice" role="note">
     <span class="streamdeck-notice__icon" aria-hidden="true">i</span>
-    <p><strong>Shortcut preview</strong> These sample key combinations are visual placeholders and are not registered as global shortcuts yet.</p>
+    <p><strong>Use from Stream Deck</strong> Assign a Hotkey action to <span class="streamdeck-keys" id="streamdeck-notice-keys"><kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>1</kbd></span> to toggle Chat PiP without focusing the WebUI.</p>
   </div>
 
   <div class="streamdeck-toolbar">
     <div>
-      <p class="panel-label">Action board</p>
-      <h3>Quick actions</h3>
+      <p class="panel-label">Stream Deck</p>
+      <h3 id="streamdeck-title">Chat PiP shortcut</h3>
     </div>
-    <span class="streamdeck-status" id="streamdeck-status" role="status" aria-live="polite">Ready · no action sent</span>
+    <span class="streamdeck-status" id="streamdeck-status" role="status" aria-live="polite">Checking Chat PiP…</span>
   </div>
 
-  <div class="streamdeck-grid" id="streamdeck-grid">
-    <article class="streamdeck-card">
-      <div class="streamdeck-card__top">
-        <span class="streamdeck-card__icon streamdeck-card__icon--cyan" aria-hidden="true">▶</span>
-        <span class="streamdeck-card__tag">Giveaway</span>
+  <section class="streamdeck-config" aria-labelledby="streamdeck-title">
+    <article class="streamdeck-action-card">
+      <div class="streamdeck-action-card__identity">
+        <span class="streamdeck-action-card__icon" aria-hidden="true">▣</span>
+        <div>
+          <h4>Toggle Chat PiP</h4>
+          <p>Desktop chat overlay</p>
+        </div>
       </div>
-      <h4>Start giveaway</h4>
-      <p>Open a new giveaway and accept entries.</p>
-      <div class="streamdeck-keys" aria-label="Ctrl plus Alt plus 1">
-        <kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>1</kbd>
+      <div class="streamdeck-action-card__shortcut">
+        <span class="streamdeck-action-card__label">Hotkey</span>
+        <span class="streamdeck-keys" id="streamdeck-current-keys"><kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>1</kbd></span>
       </div>
-      <button class="streamdeck-card__button" type="button" data-action-id="giveaway_start">Try action <span aria-hidden="true">↗</span></button>
+      <div class="streamdeck-action-card__controls">
+        <span class="status-chip" id="streamdeck-shortcut-state" role="status" aria-live="polite">Checking registration…</span>
+        <button class="streamdeck-edit-button" id="streamdeck-shortcut-edit" type="button">Edit</button>
+      </div>
+      <div class="streamdeck-editor" id="streamdeck-shortcut-editor" hidden>
+        <button class="streamdeck-editor__capture" id="streamdeck-shortcut-capture" type="button">Press a shortcut…</button>
+        <span class="streamdeck-editor__hint" id="streamdeck-shortcut-hint" role="status" aria-live="polite">Include at least one modifier, such as Ctrl or Alt.</span>
+        <div class="streamdeck-editor__actions">
+          <button class="streamdeck-edit-button streamdeck-edit-button--primary" id="streamdeck-shortcut-save" type="button" disabled>Save</button>
+          <button class="streamdeck-edit-button" id="streamdeck-shortcut-cancel" type="button">Cancel</button>
+        </div>
+      </div>
     </article>
-
-    <article class="streamdeck-card">
-      <div class="streamdeck-card__top">
-        <span class="streamdeck-card__icon streamdeck-card__icon--violet" aria-hidden="true">■</span>
-        <span class="streamdeck-card__tag">Giveaway</span>
-      </div>
-      <h4>Stop giveaway</h4>
-      <p>Finish the giveaway after a winner has been drawn.</p>
-      <div class="streamdeck-keys" aria-label="Ctrl plus Alt plus 2">
-        <kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>2</kbd>
-      </div>
-      <button class="streamdeck-card__button" type="button" data-action-id="giveaway_stop">Try action <span aria-hidden="true">↗</span></button>
-    </article>
-  </div>
-
-  <section class="streamdeck-config panel-card" aria-labelledby="streamdeck-config-title">
-    <div class="panel-card__header">
-      <div>
-        <p class="panel-label">Configuration preview</p>
-        <h4 id="streamdeck-config-title">Sample mappings</h4>
-      </div>
-      <span class="status-chip">Preview only</span>
-    </div>
-    <div class="streamdeck-config__row">
-      <span>Start giveaway</span>
-      <span class="streamdeck-keys"><kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>1</kbd></span>
-      <span class="streamdeck-config__state">Not registered</span>
-    </div>
-    <div class="streamdeck-config__row">
-      <span>Stop giveaway</span>
-      <span class="streamdeck-keys"><kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>2</kbd></span>
-      <span class="streamdeck-config__state">Not registered</span>
-    </div>
   </section>
 </section>

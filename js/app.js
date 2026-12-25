@@ -42,6 +42,27 @@ window.electronAPI?.onChatSendMessageRequest?.(async ({ requestId, message, as }
 // Expose state globally for pages
 window.state = state;
 
+if (typeof window.electronAPI?.sendGiveawayWinnerState === 'function') {
+  state.subscribe(() => {
+    const runtime = state.runtime || {};
+    const winners = Array.isArray(state.cache?.recent_winners)
+      ? state.cache.recent_winners
+      : [];
+    const winner = winners[winners.length - 1]?.username;
+    const prize = runtime.gw_prize;
+
+    window.electronAPI.sendGiveawayWinnerState({
+      winnersCount: Number(runtime.gw_winners_count) || 0,
+      winner: typeof winner === 'string' || typeof winner === 'number'
+        ? String(winner).trim()
+        : '',
+      reward: typeof prize === 'string' || typeof prize === 'number'
+        ? String(prize).trim()
+        : '',
+    });
+  });
+}
+
 // Resolve the bot endpoint asynchronously (?ws= override > saved URL >
 // localhost fast path > derived page-hostname URL > LAN scan), then configure
 // the bridge exactly ONCE. Setting window.MIZUBOT_WS_URL here makes every
