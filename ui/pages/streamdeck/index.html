@@ -1,42 +1,28 @@
 <section class="page-shell streamdeck-shell">
   <div class="streamdeck-notice" role="note">
     <span class="streamdeck-notice__icon" aria-hidden="true">i</span>
-    <p><strong>Use from Stream Deck</strong> Assign a Hotkey action to <span class="streamdeck-keys" id="streamdeck-notice-keys"><kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>1</kbd></span> to toggle Chat PiP without focusing the WebUI.</p>
-  </div>
+    <!-- <p><strong>Control panel</strong> Buttons run real actions now. Saved shortcut text is a label and is not registered as a global Windows shortcut yet.</p>
+  </div> -->
 
   <div class="streamdeck-toolbar">
     <div>
-      <p class="panel-label">Stream Deck</p>
-      <h3 id="streamdeck-title">Chat PiP shortcut</h3>
+      <p class="panel-label">Action board</p>
+      <h3>Quick actions</h3>
     </div>
-    <span class="streamdeck-status" id="streamdeck-status" role="status" aria-live="polite">Checking Chat PiP…</span>
+    <span class="streamdeck-status" id="streamdeck-status" role="status" aria-live="polite">Ready · no action sent</span>
   </div>
 
-  <section class="streamdeck-config" aria-labelledby="streamdeck-title">
-    <article class="streamdeck-action-card">
-      <div class="streamdeck-action-card__identity">
-        <span class="streamdeck-action-card__icon" aria-hidden="true">▣</span>
-        <div>
-          <h4>Toggle Chat PiP</h4>
-          <p>Desktop chat overlay</p>
-        </div>
+  <div class="streamdeck-grid" id="streamdeck-grid"></div>
+
+  <section class="streamdeck-config panel-card" aria-labelledby="streamdeck-config-title">
+    <div class="panel-card__header">
+      <div>
+        <p class="panel-label">Local configuration</p>
+        <h4 id="streamdeck-config-title">Button mappings</h4>
       </div>
-      <div class="streamdeck-action-card__shortcut">
-        <span class="streamdeck-action-card__label">Hotkey</span>
-        <span class="streamdeck-keys" id="streamdeck-current-keys"><kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>1</kbd></span>
-      </div>
-      <div class="streamdeck-action-card__controls">
-        <span class="status-chip" id="streamdeck-shortcut-state" role="status" aria-live="polite">Checking registration…</span>
-        <button class="streamdeck-edit-button" id="streamdeck-shortcut-edit" type="button">Edit</button>
-      </div>
-      <div class="streamdeck-editor" id="streamdeck-shortcut-editor" hidden>
-        <button class="streamdeck-editor__capture" id="streamdeck-shortcut-capture" type="button">Press a shortcut…</button>
-        <span class="streamdeck-editor__hint" id="streamdeck-shortcut-hint" role="status" aria-live="polite">Include at least one modifier, such as Ctrl or Alt.</span>
-        <div class="streamdeck-editor__actions">
-          <button class="streamdeck-edit-button streamdeck-edit-button--primary" id="streamdeck-shortcut-save" type="button" disabled>Save</button>
-          <button class="streamdeck-edit-button" id="streamdeck-shortcut-cancel" type="button">Cancel</button>
-        </div>
-      </div>
-    </article>
+      <span class="status-chip" id="streamdeck-save-state">Saved locally</span>
+    </div>
+    <div id="streamdeck-config-editor"></div>
+    <button class="streamdeck-card__button streamdeck-save-button" id="streamdeck-save-config" type="button">Save configuration</button>
   </section>
 </section>

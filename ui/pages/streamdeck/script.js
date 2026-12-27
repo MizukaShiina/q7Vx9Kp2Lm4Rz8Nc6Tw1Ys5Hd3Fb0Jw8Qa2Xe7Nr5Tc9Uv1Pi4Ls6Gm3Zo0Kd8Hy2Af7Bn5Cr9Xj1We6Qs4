@@ -1,262 +1,284 @@
 window.pageControllers = window.pageControllers || {};
 
 window.pageControllers.streamdeck = function () {
-  const status = document.getElementById('streamdeck-status');
-  const shortcutStatus = document.getElementById('streamdeck-shortcut-state');
-  const currentKeys = document.getElementById('streamdeck-current-keys');
-  const noticeKeys = document.getElementById('streamdeck-notice-keys');
-  const editButton = document.getElementById('streamdeck-shortcut-edit');
-  const editor = document.getElementById('streamdeck-shortcut-editor');
-  const captureButton = document.getElementById('streamdeck-shortcut-capture');
-  const captureHint = document.getElementById('streamdeck-shortcut-hint');
-  const saveButton = document.getElementById('streamdeck-shortcut-save');
-  const cancelButton = document.getElementById('streamdeck-shortcut-cancel');
-  const api = window.electronAPI;
-  if (
-    !status || !shortcutStatus || !currentKeys || !noticeKeys || !editButton ||
-    !editor || !captureButton || !captureHint || !saveButton || !cancelButton
-  ) return;
+  var grid = document.getElementById('streamdeck-grid');
+  var status = document.getElementById('streamdeck-status');
+  var editor = document.getElementById('streamdeck-config-editor');
+  var saveButton = document.getElementById('streamdeck-save-config');
+  var saveState = document.getElementById('streamdeck-save-state');
+  if (!grid || !status || !editor || !saveButton) return;
 
-  const preferenceKey = 'mizubot.streamdeck.pip-shortcut.v1';
-  const keyNames = {
-    ' ': 'Space',
-    ArrowDown: 'Down',
-    ArrowLeft: 'Left',
-    ArrowRight: 'Right',
-    ArrowUp: 'Up',
-    Backspace: 'Backspace',
-    Delete: 'Delete',
-    End: 'End',
-    Enter: 'Return',
-    Escape: 'Escape',
-    Home: 'Home',
-    Insert: 'Insert',
-    PageDown: 'PageDown',
-    PageUp: 'PageUp',
-    Tab: 'Tab',
-  };
-  let candidateAccelerator = '';
-  let isCapturing = false;
+  var storageKey = 'mizubot:streamdeck-config';
+  var config = [];
 
-  function renderPipState(enabled) {
-    status.textContent = enabled ? 'Chat PiP is on.' : 'Chat PiP is off.';
+  function defaultConfig() {
+    return [
+      { id: 'pip', action: 'pip_toggle', title: 'Chat PiP', description: 'Turn the desktop chat overlay on or off.', shortcut: 'Ctrl+Alt+P' },
+      { id: 'giveaway_start', action: 'giveaway_start', title: 'Start giveaway', description: 'Open a new giveaway and accept entries.', shortcut: 'Ctrl+Alt+1' },
+      { id: 'giveaway_stop', action: 'giveaway_stop', title: 'Stop giveaway', description: 'Finish the giveaway after a winner is drawn.', shortcut: 'Ctrl+Alt+2' }
+    ];
   }
 
-  function renderAccelerator(target, value) {
-    target.replaceChildren();
-    value.split('+').forEach((part, index) => {
-      if (index > 0) {
-        const separator = document.createElement('span');
-        separator.textContent = '+';
-        target.append(separator);
-      }
-      const key = document.createElement('kbd');
-      key.textContent = ({ Control: 'Ctrl', Super: 'Win' })[part] || part;
-      target.append(key);
+  function normalizeConfig(value) {
+    if (!Array.isArray(value)) return defaultConfig();
+    return value.slice(0, 12).map(function (item, index) {
+      return {
+        id: String(item && item.id || ('action_' + (index + 1))).slice(0, 64),
+        action: ['pip_toggle', 'giveaway_start', 'giveaway_stop'].includes(item && item.action)
+          ? item.action
+          : 'pip_toggle',
+        title: String(item && item.title || 'Quick action').trim().slice(0, 48),
+        description: String(item && item.description || '').trim().slice(0, 120),
+        shortcut: String(item && item.shortcut || '').trim().slice(0, 32)
+      };
     });
-    target.setAttribute('aria-label', value.split('+').join(' plus '));
   }
 
-  function renderShortcut(value) {
-    renderAccelerator(currentKeys, value);
-    renderAccelerator(noticeKeys, value);
-  }
-
-  function readSavedAccelerator() {
+  async function loadConfig() {
+    if (typeof window.electronAPI?.loadStreamDeckConfig === 'function') {
+      try {
+        config = normalizeConfig(await window.electronAPI.loadStreamDeckConfig());
+        return;
+      } catch (error) {
+        console.error('[Stream Deck] Could not load local config:', error);
+      }
+    }
     try {
-      return { value: window.localStorage.getItem(preferenceKey), error: null };
+      config = normalizeConfig(JSON.parse(window.localStorage.getItem(storageKey) || 'null'));
     } catch (error) {
-      console.warn('[Stream Deck] Could not read the saved shortcut:', error);
-      return { value: null, error };
+      config = defaultConfig();
     }
   }
 
-  function closeEditor() {
-    editor.hidden = true;
-    isCapturing = false;
-    candidateAccelerator = '';
-    captureButton.classList.remove('is-listening');
-    captureButton.textContent = 'Press a shortcut…';
-    captureHint.textContent = 'Include at least one modifier, such as Ctrl or Alt.';
+  async function saveConfig() {
     saveButton.disabled = true;
-    editButton.disabled = typeof api?.setStreamDeckPipShortcut !== 'function';
-  }
-
-  function openEditor() {
-    editor.hidden = false;
-    captureHint.textContent = 'Include at least one modifier, such as Ctrl or Alt.';
-    captureButton.focus();
-  }
-
-  function getKeyName(key) {
-    if (keyNames[key]) return keyNames[key];
-    if (/^[a-z]$/i.test(key)) return key.toUpperCase();
-    if (/^[0-9]$/.test(key)) return key;
-    if (/^F([1-9]|1[0-9]|2[0-4])$/i.test(key)) return key.toUpperCase();
-    return '';
-  }
-
-  function handleShortcutKeydown(event) {
-    if (editor.hidden || !isCapturing) return;
-    if (event.key === 'Escape' && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) {
-      event.preventDefault();
-      isCapturing = false;
-      captureButton.classList.remove('is-listening');
-      captureButton.textContent = 'Press a shortcut…';
-      captureHint.textContent = 'Shortcut capture cancelled.';
-      return;
-    }
-    if (['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) return;
-
-    event.preventDefault();
-    const modifiers = [];
-    if (event.ctrlKey) modifiers.push('Control');
-    if (event.altKey) modifiers.push('Alt');
-    if (event.shiftKey) modifiers.push('Shift');
-    if (event.metaKey) modifiers.push('Super');
-
-    const key = getKeyName(event.key);
-    if (!modifiers.length) {
-      captureHint.textContent = 'That key needs a modifier, such as Ctrl or Alt.';
-      return;
-    }
-    if (!key) {
-      captureHint.textContent = 'Use a letter, number, function, or navigation key.';
-      return;
-    }
-
-    candidateAccelerator = `${modifiers.join('+')}+${key}`;
-    captureButton.textContent = candidateAccelerator.split('+').join(' + ');
-    captureButton.classList.remove('is-listening');
-    captureHint.textContent = 'Ready to save this shortcut.';
-    saveButton.disabled = false;
-    isCapturing = false;
-  }
-
-  async function refresh() {
-    if (
-      typeof api?.getChatWindowState !== 'function' ||
-      typeof api?.getStreamDeckPipShortcutStatus !== 'function' ||
-      typeof api?.setStreamDeckPipShortcut !== 'function'
-    ) {
-      editButton.disabled = true;
-      status.textContent = 'Desktop controls are available in the Electron app.';
-      shortcutStatus.textContent = 'Unavailable';
-      return;
-    }
-
+    saveState.textContent = 'Saving…';
     try {
-      const [chatState, shortcut] = await Promise.all([
-        api.getChatWindowState(),
-        api.getStreamDeckPipShortcutStatus(),
-      ]);
-      renderPipState(chatState?.pipEnabled === true);
+      if (typeof window.electronAPI?.saveStreamDeckConfig === 'function') {
+        config = normalizeConfig(await window.electronAPI.saveStreamDeckConfig(config));
+      } else {
+        window.localStorage.setItem(storageKey, JSON.stringify(config));
+      }
+      saveState.textContent = 'Saved locally';
+      status.textContent = 'Configuration saved';
+      renderCards();
+    } catch (error) {
+      saveState.textContent = 'Save failed';
+      status.textContent = 'Could not save configuration';
+      console.error('[Stream Deck] Could not save config:', error);
+    } finally {
+      saveButton.disabled = false;
+    }
+  }
 
-      const savedPreference = readSavedAccelerator();
-      if (savedPreference.error) {
-        shortcutStatus.textContent = 'Could not read saved shortcut';
-        status.textContent =
-          `Could not read saved shortcut preference: ${savedPreference.error.message || savedPreference.error}`;
-        if (shortcut?.accelerator) renderShortcut(shortcut.accelerator);
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function renderEditor() {
+    editor.innerHTML = config.map(function (item, index) {
+      return (
+        '<div class="streamdeck-config__row streamdeck-config__edit" data-config-index="' + index + '">' +
+          '<label>Label<input class="streamdeck-config__input" data-field="title" maxlength="48" value="' + escapeHtml(item.title) + '"></label>' +
+          '<label>Action<select class="streamdeck-config__input" data-field="action">' +
+            '<option value="pip_toggle"' + (item.action === 'pip_toggle' ? ' selected' : '') + '>Toggle chat PiP</option>' +
+            '<option value="giveaway_start"' + (item.action === 'giveaway_start' ? ' selected' : '') + '>Start giveaway</option>' +
+            '<option value="giveaway_stop"' + (item.action === 'giveaway_stop' ? ' selected' : '') + '>Stop giveaway</option>' +
+          '</select></label>' +
+          '<label>Shortcut<button class="streamdeck-config__input streamdeck-shortcut-button" type="button" data-field="shortcut">' +
+            escapeHtml(item.shortcut || 'Record shortcut') +
+          '</button></label>' +
+        '</div>'
+      );
+    }).join('');
+
+    editor.querySelectorAll('[data-config-index]').forEach(function (row) {
+      var shortcutButton = row.querySelector('[data-field="shortcut"]');
+      if (shortcutButton) {
+        shortcutButton.addEventListener('click', function () {
+          var index = Number(row.dataset.configIndex);
+          shortcutButton.textContent = 'Press a key…';
+          shortcutButton.classList.add('is-listening');
+
+          var listener = function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.key === 'Escape') {
+              shortcutButton.textContent = config[index].shortcut || 'Record shortcut';
+              shortcutButton.classList.remove('is-listening');
+              document.removeEventListener('keydown', listener, true);
+              return;
+            }
+            if (['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) return;
+
+            var key = event.key;
+            if (key === ' ') key = 'Space';
+            else if (key.length === 1) key = key.toUpperCase();
+
+            var parts = [];
+            if (event.ctrlKey) parts.push('Ctrl');
+            if (event.altKey) parts.push('Alt');
+            if (event.shiftKey) parts.push('Shift');
+            if (event.metaKey) parts.push('Super');
+            parts.push(key);
+
+            var accelerator = parts.join('+');
+            config[index].shortcut = accelerator;
+            shortcutButton.textContent = accelerator;
+            shortcutButton.classList.remove('is-listening');
+            saveState.textContent = 'Unsaved changes';
+            document.removeEventListener('keydown', listener, true);
+          };
+
+          document.addEventListener('keydown', listener, true);
+        });
+      }
+
+      row.querySelectorAll('[data-field]').forEach(function (input) {
+        if (input.dataset.field === 'shortcut') return;
+        input.addEventListener('change', function () {
+          var index = Number(row.dataset.configIndex);
+          var field = input.dataset.field;
+          config[index][field] = input.value.trim();
+          saveState.textContent = 'Unsaved changes';
+        });
+        input.addEventListener('input', function () {
+          saveState.textContent = 'Unsaved changes';
+        });
+      });
+    });
+  }
+
+  async function setPipEnabled(enabled) {
+    var api = window.electronAPI;
+    if (typeof api?.setChatPipEnabled !== 'function') {
+      status.textContent = 'PiP controls require the Electron app';
+      return false;
+    }
+    try {
+      var state = await api.setChatPipEnabled(enabled);
+      status.textContent = state?.pipEnabled ? 'PiP chat is on' : 'PiP chat is off';
+      renderCards();
+      return state?.pipEnabled === true;
+    } catch (error) {
+      status.textContent = 'Could not change PiP: ' + (error.message || error);
+      return false;
+    }
+  }
+
+  async function runGiveawayAction(action) {
+    var bridge = window.connection && window.connection.getBridge
+      ? window.connection.getBridge()
+      : null;
+    if (!bridge || typeof window.connection.isConnected !== 'function' || !window.connection.isConnected()) {
+      status.textContent = 'Unable to send · bot disconnected';
+      return;
+    }
+    var command = action === 'giveaway_start' ? 'start_giveaway' : 'stop_giveaway';
+    try {
+      status.textContent = 'Sending · ' + command;
+      var response = await bridge.sendWithResponse(command, {}, 10000);
+      status.textContent = response?.ok
+        ? 'Complete · ' + command
+        : 'Failed · ' + (response?.error || 'Command rejected');
+    } catch (error) {
+      status.textContent = 'Unable to send · ' + (error.message || error);
+    }
+  }
+
+  async function executeConfiguredAction(action) {
+    if (action === 'pip_toggle') {
+      var api = window.electronAPI;
+      if (typeof api?.getChatWindowState !== 'function') {
+        status.textContent = 'PiP controls require the Electron app';
         return;
       }
-      const savedAccelerator = savedPreference.value;
-      if (savedAccelerator && savedAccelerator !== shortcut?.accelerator) {
-        try {
-          const updated = await api.setStreamDeckPipShortcut(savedAccelerator);
-          if (!updated?.registered) throw new Error('The saved shortcut could not be registered.');
-          shortcutStatus.textContent = 'Registered';
-          renderShortcut(updated.accelerator);
-          return;
-        } catch (error) {
-          shortcutStatus.textContent = 'Could not apply saved shortcut';
-          status.textContent = `Saved shortcut could not be applied: ${error.message || error}`;
-          if (shortcut?.accelerator) renderShortcut(shortcut.accelerator);
-          return;
-        }
-      }
-      if (shortcut?.accelerator) renderShortcut(shortcut.accelerator);
-      shortcutStatus.textContent = shortcut?.registered
-        ? 'Registered'
-        : 'Unavailable · shortcut may already be in use';
-    } catch (error) {
-      status.textContent = `Could not load Chat PiP state: ${error.message || error}`;
-      shortcutStatus.textContent = 'Could not check registration';
-    }
-  }
-
-  editButton.disabled = typeof api?.setStreamDeckPipShortcut !== 'function';
-  editButton.addEventListener('click', openEditor);
-  captureButton.addEventListener('click', () => {
-    isCapturing = true;
-    candidateAccelerator = '';
-    saveButton.disabled = true;
-    captureButton.classList.add('is-listening');
-    captureButton.textContent = 'Press a shortcut…';
-    captureHint.textContent = 'Listening for a modifier and key. Press Escape to cancel.';
-  });
-  saveButton.addEventListener('click', async () => {
-    if (!candidateAccelerator || typeof api?.setStreamDeckPipShortcut !== 'function') return;
-
-    saveButton.disabled = true;
-    editButton.disabled = true;
-    let previousPreference;
-    try {
-      previousPreference = window.localStorage.getItem(preferenceKey);
-      window.localStorage.setItem(preferenceKey, candidateAccelerator);
-    } catch (error) {
-      captureHint.textContent = `Could not save shortcut preference: ${error.message || error}`;
-      saveButton.disabled = false;
-      editButton.disabled = false;
+      var current = await api.getChatWindowState();
+      await setPipEnabled(!(current?.pipEnabled === true));
       return;
     }
-
-    try {
-      const updated = await api.setStreamDeckPipShortcut(candidateAccelerator);
-      if (!updated?.registered) throw new Error('The shortcut could not be registered.');
-      renderShortcut(updated.accelerator);
-      shortcutStatus.textContent = 'Registered';
-      status.textContent = 'Shortcut updated. Use it in the Stream Deck Hotkey action.';
-      closeEditor();
-    } catch (error) {
-      try {
-        if (previousPreference === null) {
-          window.localStorage.removeItem(preferenceKey);
-        } else {
-          window.localStorage.setItem(preferenceKey, previousPreference);
-        }
-        captureHint.textContent = `Could not register shortcut: ${error.message || error}`;
-      } catch (storageError) {
-        captureHint.textContent =
-          `Could not register shortcut: ${error.message || error}. ` +
-          `Could not restore saved preference: ${storageError.message || storageError}`;
-      }
-      saveButton.disabled = false;
-      editButton.disabled = false;
-    }
-  });
-  cancelButton.addEventListener('click', closeEditor);
-  document.addEventListener('keydown', handleShortcutKeydown);
-
-  window.pageControllers.__streamDeckPipStateUnsubscribe?.();
-  window.pageControllers.__streamDeckPipStateUnsubscribe =
-    api?.onChatPipStateChanged?.((chatState) => {
-      renderPipState(chatState?.pipEnabled === true);
-    }) || (() => {});
-
-  if (window.pageControllers.__streamDeckActivateHandler) {
-    document.removeEventListener(
-      'page:activate',
-      window.pageControllers.__streamDeckActivateHandler
-    );
+    await runGiveawayAction(action);
   }
-  const handleStreamDeckActivate = (event) => {
-    if (event.detail?.pageId === 'streamdeck') refresh();
-  };
-  document.addEventListener('page:activate', handleStreamDeckActivate);
-  window.pageControllers.__streamDeckActivateHandler = handleStreamDeckActivate;
 
-  refresh();
+  function actionIcon(action) {
+    if (action === 'pip_toggle') return '▣';
+    if (action === 'giveaway_stop') return '■';
+    return '▶';
+  }
+
+  function actionTone(action) {
+    if (action === 'giveaway_stop') return 'streamdeck-card__icon--violet';
+    if (action === 'pip_toggle') return 'streamdeck-card__icon--cyan';
+    return 'streamdeck-card__icon--amber';
+  }
+
+  async function renderCards() {
+    var pipEnabled = false;
+    if (typeof window.electronAPI?.getChatWindowState === 'function') {
+      try {
+        var state = await window.electronAPI.getChatWindowState();
+        pipEnabled = state?.pipEnabled === true;
+      } catch (error) {
+        console.warn('[Stream Deck] Could not read PiP state:', error);
+      }
+    }
+
+    grid.innerHTML = config.map(function (item) {
+      var isPip = item.action === 'pip_toggle';
+      var stateText = isPip ? (pipEnabled ? 'On' : 'Off') : 'Ready';
+      var buttonText = isPip
+        ? (pipEnabled ? 'Turn PiP off' : 'Turn PiP on')
+        : item.action === 'giveaway_start' ? 'Start giveaway' : 'Stop giveaway';
+      return (
+        '<article class="streamdeck-card">' +
+          '<div class="streamdeck-card__top">' +
+            '<span class="streamdeck-card__icon ' + actionTone(item.action) + '" aria-hidden="true">' + actionIcon(item.action) + '</span>' +
+            '<span class="streamdeck-card__tag">' + escapeHtml(stateText) + '</span>' +
+          '</div>' +
+          '<h4>' + escapeHtml(item.title) + '</h4>' +
+          '<p>' + escapeHtml(item.description) + '</p>' +
+          '<div class="streamdeck-keys"><kbd>' + escapeHtml(item.shortcut || 'No label') + '</kbd></div>' +
+          '<button class="streamdeck-card__button" type="button" data-action="' + item.action + '"' +
+            (isPip && pipEnabled ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' +
+            escapeHtml(buttonText) + ' <span aria-hidden="true">↗</span>' +
+          '</button>' +
+        '</article>'
+      );
+    }).join('');
+
+    grid.querySelectorAll('[data-action]').forEach(function (button) {
+      button.addEventListener('click', async function () {
+        button.disabled = true;
+        await executeConfiguredAction(button.dataset.action);
+        button.disabled = false;
+      });
+    });
+  }
+
+  saveButton.addEventListener('click', async function () {
+    await saveConfig();
+  });
+
+  if (window.pageControllers.__streamDeckShortcutCleanup) {
+    window.pageControllers.__streamDeckShortcutCleanup();
+  }
+  if (typeof window.electronAPI?.onStreamDeckShortcut === 'function') {
+    window.pageControllers.__streamDeckShortcutCleanup =
+      window.electronAPI.onStreamDeckShortcut(executeConfiguredAction);
+  }
+
+  (async function initialize() {
+    await loadConfig();
+    renderEditor();
+    await renderCards();
+  })();
+
+  window.sendStreamDeckAction = runGiveawayAction;
 };
 
 window.pageControllers.streamdeck();

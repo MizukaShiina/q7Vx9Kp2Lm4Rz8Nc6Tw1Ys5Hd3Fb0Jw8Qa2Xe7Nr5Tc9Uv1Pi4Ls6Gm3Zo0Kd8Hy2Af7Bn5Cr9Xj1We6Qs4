@@ -1079,7 +1079,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
 
       historyBody.innerHTML = sorted
         .map((record) => {
-          const winners = Array.isArray(record.winners)
+          const winnerNames = Array.isArray(record.winners)
             ? record.winners
                 .map((winner) =>
                   winner && typeof winner === 'object'
@@ -1087,8 +1087,12 @@ window.pageControllers.giveaway = function (streamViewModule) {
                     : String(winner || '')
                 )
                 .filter(Boolean)
-                .join(', ')
-            : '';
+            : [];
+          const visibleWinners = winnerNames.slice(0, 2);
+          const remainingWinnerCount = winnerNames.length - visibleWinners.length;
+          const winnerSummary = visibleWinners.length
+            ? `<span class="giveaway-history-winners-summary" title="${escapeAttr(winnerNames.join(', '))}">${escapeHtml(visibleWinners.join(', '))}${remainingWinnerCount > 0 ? `<small>+${formatHistoryCount(remainingWinnerCount)} more</small>` : ''}</span>`
+            : 'No winner';
           const filename = String(record.filename || '');
           const entryCount = Number(record.entry_count);
           const entrantsCount = Array.isArray(record.entrants)
@@ -1104,7 +1108,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
               <td><span class="giveaway-history-title"><strong>${escapeHtml(title)}</strong><small>Archived</small></span></td>
               <td>${escapeHtml(formatHistoryTimestamp(record.timestamp))}</td>
               <td>${ticketLabel}${entrantsCount === null ? '' : `<small class="giveaway-history-subcount">${formatHistoryCount(entrantsCount)} unique</small>`}</td>
-              <td>${escapeHtml(winners || 'No winner')}</td>
+              <td>${winnerSummary}</td>
               <td>${escapeHtml(record.prize || '—')}</td>
               <td><button class="giveaway-text-button giveaway-history-details-button" type="button" data-giveaway-details="${escapeAttr(filename)}" ${filename ? '' : 'disabled'}>Details</button></td>
             </tr>
