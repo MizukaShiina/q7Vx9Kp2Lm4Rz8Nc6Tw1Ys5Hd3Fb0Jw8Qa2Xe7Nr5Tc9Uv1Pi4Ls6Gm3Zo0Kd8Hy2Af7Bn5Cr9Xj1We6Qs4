@@ -24,6 +24,9 @@ let queuedSlotMessages = [];
 let currentAction = null;
 let confirmedAction = null;
 let pendingWinner = '';
+let pendingRollId = '';
+let pendingRevealFinished = false;
+let pendingRollTimer = 0;
 let toastTimer = 0;
 let pityToggleSaving = false;
 
@@ -79,6 +82,29 @@ function showNotice(message, tone = 'info', duration = 5000) {
   }
 }
 
+function clearPendingRoll() {
+  window.clearTimeout(pendingRollTimer);
+  pendingRollTimer = 0;
+  pendingRollId = '';
+  pendingRevealFinished = false;
+}
+
+function trackPendingRoll(rollId, expiresInSeconds) {
+  clearPendingRoll();
+  pendingRollId = rollId;
+  const ttlSeconds =
+    Number.isFinite(expiresInSeconds) && expiresInSeconds > 0
+      ? expiresInSeconds
+      : 300;
+  pendingRollTimer = window.setTimeout(() => {
+    if (pendingRollId !== rollId) return;
+    clearPendingRoll();
+    pendingWinner = '';
+    showNotice('Winner confirmation expired. Start a new roll.', 'warning', 0);
+    updateActionButtons();
+  }, ttlSeconds * 1000 + 1000);
+}
+
 function render(snapshot) {
   if (!snapshot || typeof snapshot !== 'object') return;
 
@@ -131,10 +157,20 @@ function updateActionButtons(snapshot = latestSnapshot) {
     if (action === 'reset') enabled = state !== 'IDLE' && !hasWinners;
     if (action === 'pity-curve') enabled = true;
 
-    button.disabled = currentAction !== null || !enabled;
+    const confirmationPending = Boolean(pendingRollId);
+    const blockedByPendingConfirmation =
+      confirmationPending && !['roll', 'pity-curve', 'pity-toggle'].includes(action);
+    const revealStillRunning =
+      action === 'roll' && confirmationPending && !pendingRevealFinished;
+    button.disabled =
+      currentAction !== null || !enabled || blockedByPendingConfirmation || revealStillRunning;
     if (action === 'roll') {
       const winnerNumber = (Number(snapshot?.winnersCount) || 0) + 1;
-      button.textContent = `Roll winner #${winnerNumber}`;
+      button.textContent = pendingRollId
+        ? pendingRevealFinished
+          ? 'Retry winner confirmation'
+          : 'Revealing winner…'
+        : `Roll winner #${winnerNumber}`;
     }
   }
   if (pityWeightingToggle) {
@@ -252,7 +288,7 @@ function closeConfirmation() {
   confirmationModal.classList.add('hidden');
 }
 
-async function executeAction(action) {
+async function executeAction(action, payload) {
   if (currentAction !== null) return;
   const api = window.electronAPI;
   if (typeof api?.requestGiveawayStreamViewAction !== 'function') {
@@ -264,6 +300,7 @@ async function executeAction(action) {
   updateActionButtons();
   if (action === 'roll') {
     pendingWinner = '';
+    clearPendingRoll();
     winnerElement.textContent = '';
     const participants = participantNames(latestSnapshot);
     if (slotPhase === 'reveal' || slotPhase === 'idle') {
@@ -281,25 +318,53 @@ async function executeAction(action) {
       finish: 'Finishing giveaway…',
       reset: 'Resetting giveaway…',
       'pity-curve': 'Opening pity curve…',
+      'confirm-roll': 'Confirming winner…',
     };
     showNotice(pendingLabels[action] || 'Sending action…', 'info', 0);
   }
 
   try {
-    const result = await api.requestGiveawayStreamViewAction(action);
+    const result = await api.requestGiveawayStreamViewAction(action, payload);
     if (!result || result.ok !== true) {
       if (action === 'roll') {
         pendingWinner = '';
+        clearPendingRoll();
         sendSlot('resume');
         setSlotPhase('spinning');
+      } else if (
+        action === 'confirm-roll'
+        && [
+          'ROLL_EXPIRED',
+          'NO_PENDING_ROLL',
+          'ROLL_ID_MISMATCH',
+          'INVALID_ROLL_ID',
+          'INVALID_STATE',
+          'SAVE_FAILED',
+          'WIN_RECORD_FAILED',
+          'VERIFICATION_FAILED',
+        ].includes(result?.code)
+      ) {
+        clearPendingRoll();
       }
-      showNotice(result?.error || 'The Giveaway action failed.', 'error', 0);
+      if (action === 'confirm-roll' && result?.code === 'VERIFICATION_FAILED') {
+        winnerElement.textContent = '';
+        sendSlot('reset', { participants: participantNames(latestSnapshot) });
+        setSlotPhase('idle');
+        showNotice(
+          result.error || 'Winner verification failed. No winner was finalized. Start a new roll when ready.',
+          'warning',
+          0
+        );
+      } else {
+        showNotice(result?.error || 'The Giveaway action failed.', 'error', 0);
+      }
       return;
     }
 
     if (action === 'roll') {
-      if (result.winnerName) {
+      if (result.winnerName && typeof result.rollId === 'string') {
         pendingWinner = result.winnerName;
+        trackPendingRoll(result.rollId, result.expiresInSeconds);
         sendSlot('reveal', { winner: result.winnerName });
         setSlotPhase('decelerating');
         showNotice('Revealing winner…', 'info', 0);
@@ -311,12 +376,16 @@ async function executeAction(action) {
           0
         );
       }
+    } else if (action === 'confirm-roll') {
+      clearPendingRoll();
+      showNotice(result.message || 'Winner finalized and announced.', 'success');
     } else {
       showNotice(result.message || 'Giveaway action completed.', 'success');
     }
   } catch (error) {
     if (action === 'roll') {
       pendingWinner = '';
+      clearPendingRoll();
       sendSlot('resume');
       setSlotPhase('spinning');
     }
@@ -330,6 +399,10 @@ async function executeAction(action) {
 for (const button of actionButtons) {
   button.addEventListener('click', () => {
     const action = button.dataset.action;
+    if (action === 'roll' && pendingRollId && pendingRevealFinished) {
+      executeAction('confirm-roll', { rollId: pendingRollId });
+      return;
+    }
     if (action === 'reset' || (action === 'roll' && Number(latestSnapshot?.winnersCount) > 0)) {
       openConfirmation(action);
       return;
@@ -381,23 +454,16 @@ window.addEventListener('message', (event) => {
     if (finishedRoll) {
       if (pendingWinner) {
         winnerElement.textContent = pendingWinner;
-        const reward = latestSnapshot?.prize;
-        if (typeof reward === 'string' && reward.trim()) {
-          if (typeof window.electronAPI?.sendOverlaySignal === 'function') {
-            try {
-              window.electronAPI.sendOverlaySignal({
-                event: 'winner',
-                data: { name: pendingWinner, reward: reward.trim() },
-                timestamp: Date.now() / 1000,
-              });
-            } catch (error) {
-              console.error('[Giveaway StreamView] Could not send winner overlay signal:', error);
-            }
-          } else {
-            console.error('[Giveaway StreamView] Winner overlay relay bridge is unavailable.');
-          }
+        if (pendingRollId) {
+          pendingRevealFinished = true;
+          showNotice('Reveal complete. Confirming the winner with the server…', 'info', 0);
+          executeAction('confirm-roll', { rollId: pendingRollId });
         } else {
-          console.warn('[Giveaway StreamView] Winner overlay signal skipped: giveaway prize is unavailable.');
+          showNotice(
+            'The reveal finished without a server roll ID; the winner was not confirmed.',
+            'error',
+            0
+          );
         }
       }
       pendingWinner = '';
@@ -412,6 +478,11 @@ const skinSelect = document.getElementById('skin-select');
 let activeSkin = '';
 
 function loadSkin(skin) {
+  if (pendingRollId) {
+    skinSelect.value = activeSkin;
+    showNotice('Finish or retry the pending winner confirmation before changing skins.', 'warning');
+    return;
+  }
   activeSkin = skin;
   slotReady = false;
   queuedSlotMessages = [];

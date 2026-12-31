@@ -28,6 +28,7 @@ window.pageControllers.campaign = function () {
   let returnFocus = null;
   let latestCampaign = null;
   let campaignActionPending = false;
+  let pendingCampaignRoll = null;
   let latestDrawResult = null;
   let pendingWinnerRevealId = null;
   let lastRevealedWinnerId = null;
@@ -542,10 +543,13 @@ window.pageControllers.campaign = function () {
 
     if (primaryIcon) primaryIcon.textContent = state === 'ACTIVE' ? 'Ⅱ' : '▶';
     if (primaryLabel) primaryLabel.textContent = state === 'ACTIVE' ? 'Lock entries' : 'Start campaign';
-    primary.disabled = campaignActionPending || !primaryAvailable;
-    draw.disabled = campaignActionPending || !drawAvailable;
-    finish.disabled = campaignActionPending || !finishAvailable;
-    if (reset) reset.disabled = campaignActionPending || state === 'UNKNOWN';
+    primary.disabled = campaignActionPending || pendingCampaignRoll !== null || !primaryAvailable;
+    draw.disabled = campaignActionPending || (!drawAvailable && !pendingCampaignRoll);
+    if (draw.lastChild) {
+      draw.lastChild.textContent = pendingCampaignRoll ? ' Retry confirmation' : ' Draw winner';
+    }
+    finish.disabled = campaignActionPending || pendingCampaignRoll !== null || !finishAvailable;
+    if (reset) reset.disabled = campaignActionPending || pendingCampaignRoll !== null || state === 'UNKNOWN';
 
     const hints = {
       IDLE: 'Start a campaign to open entries.',
@@ -693,11 +697,12 @@ window.pageControllers.campaign = function () {
   }
 
   function updateWinner(campaign, entries) {
-    const winnerId = campaign.winner;
+    const stagedWinner = pendingCampaignRoll?.winner || null;
+    const winnerId = stagedWinner?.uuid ?? campaign.winner;
     const winnerIds = Array.isArray(campaign.winners) && campaign.winners.length
       ? campaign.winners.map(String)
       : winnerId ? [String(winnerId)] : [];
-    const winner = entries.find((entry) => String(entry.uuid) === String(winnerId));
+    const winner = stagedWinner || entries.find((entry) => String(entry.uuid) === String(winnerId));
     const name = winner?.twitch_username || winner?.username;
     const panel = document.getElementById('campaign-winner-panel');
     const winnersList = document.getElementById('campaign-winners-list');
@@ -707,7 +712,9 @@ window.pageControllers.campaign = function () {
     setText(
       'campaign-winner-detail',
       name
-        ? `${winnerIds.length > 1 ? `Latest of ${winnerIds.length} winners` : 'Selected from the campaign entries.'}`
+        ? stagedWinner
+          ? `${pendingCampaignRoll.winnerCount > 1 ? `Latest of ${pendingCampaignRoll.winnerCount} winners` : 'Selected from the campaign entries.'}`
+          : `${winnerIds.length > 1 ? `Latest of ${winnerIds.length} winners` : 'Selected from the campaign entries.'}`
         : winnerId
           ? 'Winner entry details are not available in the current snapshot.'
           : 'Lock entries to prepare for the draw.',
@@ -908,6 +915,12 @@ window.pageControllers.campaign = function () {
 
     const entries = getCampaignEntries(campaign);
     const raids = getCampaignRaids(campaign);
+    if (
+      pendingCampaignRoll
+      && String(campaign.winner) === pendingCampaignRoll.winner.uuid
+    ) {
+      pendingCampaignRoll = null;
+    }
     latestCampaign = campaign;
     setText('campaign-data-status', 'Live campaign data');
     document.getElementById('campaign-data-badge')?.classList.add('is-live');
@@ -955,8 +968,15 @@ window.pageControllers.campaign = function () {
     if (!tiers || typeof tiers !== 'object') {
       throw new Error('Campaign subscription multipliers are missing.');
     }
+    if (
+      campaign.winner_verification !== undefined
+      && typeof campaign.winner_verification !== 'boolean'
+    ) {
+      throw new Error('Campaign winner verification setting is invalid.');
+    }
 
     return {
+      winner_verification: campaign.winner_verification === true,
       event_sub_redemption: {
         enabled: redemption.enabled,
         cost: readRequiredNumber(redemption.cost, 'Redemption cost', 1, true),
@@ -1009,6 +1029,7 @@ window.pageControllers.campaign = function () {
   }
 
   function fillSettingsForm(settings) {
+    document.getElementById('campaign-winner-verification').checked = settings.winner_verification;
     document.getElementById('campaign-eventsub-enabled').checked = settings.event_sub_redemption.enabled;
     document.getElementById('campaign-eventsub-cost').value = settings.event_sub_redemption.cost;
     document.getElementById('campaign-eventsub-reward-id').value = settings.event_sub_redemption.reward_id;
@@ -1041,6 +1062,7 @@ window.pageControllers.campaign = function () {
 
   function collectSettingsForm() {
     return {
+      winner_verification: document.getElementById('campaign-winner-verification').checked,
       event_sub_redemption: {
         enabled: document.getElementById('campaign-eventsub-enabled').checked,
         cost: readRequiredNumber(document.getElementById('campaign-eventsub-cost').value, 'Redemption cost', 1, true),
@@ -1058,6 +1080,9 @@ window.pageControllers.campaign = function () {
 
   function createSettingsDiff(current) {
     const changed = {};
+    if (current.winner_verification !== originalSettings.winner_verification) {
+      changed.winner_verification = current.winner_verification;
+    }
     const redemption = {};
     for (const key of ['enabled', 'cost']) {
       if (current.event_sub_redemption[key] !== originalSettings.event_sub_redemption[key]) {
@@ -1090,9 +1115,77 @@ window.pageControllers.campaign = function () {
     const response = await bridge.sendWithResponse(action, payload);
     const result = response?.result;
     if (!response?.ok || result === false || result === null || result?.success === false) {
-      throw new Error(response?.error || result?.message || `${action} was rejected by the bot.`);
+      const error = new Error(response?.error || result?.message || `${action} was rejected by the bot.`);
+      error.code = result?.code;
+      error.committed = result?.committed === true;
+      throw error;
     }
     return result;
+  }
+
+  function waitForWinnerReveal() {
+    const panel = document.getElementById('campaign-winner-panel');
+    if (
+      !panel
+      || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      || !panel.classList.contains('is-revealing')
+    ) {
+      return Promise.resolve();
+    }
+
+    return new Promise((resolve) => {
+      let timeout;
+      const finish = () => {
+        window.clearTimeout(timeout);
+        panel.removeEventListener('animationend', onAnimationEnd);
+        resolve();
+      };
+      const onAnimationEnd = (event) => {
+        if (event.target === panel && event.animationName === 'campaign-winner-reveal') finish();
+      };
+      panel.addEventListener('animationend', onAnimationEnd);
+      timeout = window.setTimeout(finish, 1200);
+    });
+  }
+
+  async function runCampaignDraw() {
+    if (!pendingCampaignRoll) {
+      const prepared = await sendRemote('prepare_campaign_roll');
+      if (
+        typeof prepared.roll_id !== 'string'
+        || !prepared.roll_id
+        || !prepared.winner
+        || prepared.winner.uuid == null
+      ) {
+        throw new Error('The server did not return a campaign candidate to reveal.');
+      }
+
+      pendingCampaignRoll = {
+        rollId: prepared.roll_id,
+        winner: { ...prepared.winner, uuid: String(prepared.winner.uuid) },
+        winnerCount: Number(prepared.winner_count) || 1,
+        previousDrawState: {
+          latestDrawResult,
+          pendingWinnerRevealId,
+          lastRevealedWinnerId,
+        },
+      };
+      latestDrawResult = pendingCampaignRoll.winner;
+      pendingWinnerRevealId = pendingCampaignRoll.winner.uuid;
+      lastRevealedWinnerId = null;
+      updateWinner(latestCampaign || {}, getCampaignEntries(latestCampaign || {}));
+      setText('campaign-controls-status', `Revealing candidate: ${prepared.message || pendingCampaignRoll.winner.twitch_username || 'selected viewer'}`);
+      await waitForWinnerReveal();
+    }
+
+    const finalized = await sendRemote('confirm_campaign_roll', {
+      roll_id: pendingCampaignRoll.rollId,
+    });
+    pendingCampaignRoll = null;
+    if (latestCampaign && String(latestCampaign.winner) === latestDrawResult?.uuid) {
+      updateWinner(latestCampaign, getCampaignEntries(latestCampaign));
+    }
+    return finalized;
   }
 
   function scheduleMetadataSave(delay = 650) {
@@ -1177,21 +1270,32 @@ window.pageControllers.campaign = function () {
     setText('campaign-controls-status', 'Saving pending details and sending command…');
 
     try {
-      await flushCampaignMetadata();
-      const result = await sendRemote(action);
-      if (action === 'roll_campaign' && result?.winner?.uuid != null) {
-        latestDrawResult = { ...result.winner, uuid: String(result.winner.uuid) };
-        pendingWinnerRevealId = latestDrawResult.uuid;
-        if (latestCampaign && String(latestCampaign.winner) === latestDrawResult.uuid) {
-          updateWinner(latestCampaign, getCampaignEntries(latestCampaign));
-        }
+      if (action !== 'roll_campaign' || !pendingCampaignRoll) {
+        await flushCampaignMetadata();
       }
+      const result = action === 'roll_campaign'
+        ? await runCampaignDraw()
+        : await sendRemote(action);
       const message = action === 'roll_campaign'
         ? result?.message || successMessage
         : successMessage;
       setText('campaign-controls-status', message);
     } catch (error) {
       console.error(`[Campaign] ${action} failed:`, error);
+      if (
+        action === 'roll_campaign'
+        && ['ROLL_EXPIRED', 'NO_PENDING_ROLL', 'ROLL_ID_MISMATCH', 'INVALID_ROLL_ID', 'SAVE_FAILED', 'VERIFICATION_FAILED'].includes(error.code)
+      ) {
+        const previousDrawState = pendingCampaignRoll?.previousDrawState;
+        pendingCampaignRoll = null;
+        latestDrawResult = previousDrawState?.latestDrawResult || null;
+        pendingWinnerRevealId = previousDrawState?.pendingWinnerRevealId || null;
+        lastRevealedWinnerId = previousDrawState?.lastRevealedWinnerId || null;
+        document.getElementById('campaign-winner-panel')?.classList.remove('is-revealing');
+        if (latestCampaign) updateWinner(latestCampaign, getCampaignEntries(latestCampaign));
+      } else if (action === 'roll_campaign' && error.committed) {
+        pendingCampaignRoll = null;
+      }
       setText('campaign-controls-status', `${pendingMessage} failed: ${error.message}`);
     } finally {
       campaignActionPending = false;

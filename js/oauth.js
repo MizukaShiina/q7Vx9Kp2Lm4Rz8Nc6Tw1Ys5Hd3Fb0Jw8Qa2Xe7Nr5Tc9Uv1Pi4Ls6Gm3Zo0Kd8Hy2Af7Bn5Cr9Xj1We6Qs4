@@ -27,6 +27,8 @@
     'user:write:chat',
     'moderator:read:chatters',
     'moderator:read:followers',
+    'moderator:manage:announcements',
+    'moderator:manage:shoutouts',
   ];
 
   const SCOPES = [

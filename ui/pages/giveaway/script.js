@@ -1417,7 +1417,8 @@ window.pageControllers.giveaway = function (streamViewModule) {
         command,
         successMessage,
         timeout = 10000,
-        successTone = "info"
+        successTone = "info",
+        payload = {}
     ) {
         if (!window.connection || !window.connection.isConnected()) {
             showToast("Not connected to server.", "warning");
@@ -1425,7 +1426,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
         }
 
         const bridge = window.connection.getBridge();
-        const response = await bridge.sendWithResponse(command, {}, timeout);
+        const response = await bridge.sendWithResponse(command, payload || {}, timeout);
 
         if (response.ok) {
             if (successMessage) {
@@ -1493,6 +1494,62 @@ window.pageControllers.giveaway = function (streamViewModule) {
         }
     }
 
+    async function prepareRollForStreamView(pendingMessage) {
+        if (rollActionPending) {
+            return { ok: false, error: 'A winner roll is already in progress.' };
+        }
+        rollActionPending = true;
+        mainAction.disabled = true;
+        mainAction.textContent = "Rolling…";
+        showToast(pendingMessage, "info", 0);
+        try {
+            const response = await sendGiveawayCommand(
+                "prepare_giveaway_roll",
+                null,
+                ROLL_TIMEOUT
+            );
+            if (!response.ok) return response;
+
+            const candidate = response.result;
+            if (!candidate || candidate.success !== true || typeof candidate.roll_id !== 'string') {
+                const error = candidate?.code
+                    ? `Could not prepare the winner reveal (${candidate.code}).`
+                    : 'The server did not return a pending winner roll.';
+                showToast(error, "warning");
+                return { ok: false, code: candidate?.code, error };
+            }
+
+            const winnerName =
+                typeof candidate.winner_username === 'string' && candidate.winner_username.trim()
+                    ? candidate.winner_username.trim()
+                    : candidate.winner_mb_id != null
+                        ? String(candidate.winner_mb_id)
+                        : '';
+            if (!winnerName) {
+                const error = 'The server returned a pending roll without a winner identity.';
+                showToast(error, "error");
+                return { ok: false, code: 'INVALID_CANDIDATE', error };
+            }
+
+            showToast('Winner selected. StreamView is revealing the result…', "info", 0);
+            return {
+                ok: true,
+                winnerName,
+                rollId: candidate.roll_id,
+                expiresInSeconds: candidate.expires_in_seconds,
+            };
+        } catch (error) {
+            console.error("[Giveaway] StreamView winner preparation failed:", error);
+            const errorMessage = error instanceof Error ? error.message : String(error);
+            showToast(`Roll failed: ${errorMessage}`, "error");
+            return { ok: false, error: errorMessage };
+        } finally {
+            rollActionPending = false;
+            mainAction.disabled = false;
+            updateFromServerState();
+        }
+    }
+
     async function resetGiveaway() {
         const gwState = window.state.runtime?.gw_state || 'IDLE';
         const winners = window.state.runtime?.gw_winners_count || 0;
@@ -1519,8 +1576,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
             return { ok: false, error: 'The giveaway is not currently rolling.' };
         }
         const winnerNumber = (window.state.runtime?.gw_winners_count || 0) + 1;
-        return runRollWinner(
-            `Winner #${winnerNumber} selected.`,
+        return prepareRollForStreamView(
             `Rolling winner #${winnerNumber}...`
         );
     }
@@ -1533,6 +1589,40 @@ window.pageControllers.giveaway = function (streamViewModule) {
         };
 
         if (action === 'roll') return rollNextWinner();
+        if (action === 'confirm-roll') {
+            if (typeof payload?.rollId !== 'string' || !payload.rollId) {
+                return { ok: false, code: 'INVALID_ROLL_ID', error: 'The roll ID is missing.' };
+            }
+            const response = await sendGiveawayCommand(
+                'confirm_giveaway_roll',
+                null,
+                ROLL_TIMEOUT,
+                'info',
+                { roll_id: payload.rollId }
+            );
+            if (!response.ok) return response;
+
+            const result = response.result;
+            if (!result || result.success !== true) {
+                const code = result?.code || 'CONFIRM_FAILED';
+                if (code === 'VERIFICATION_PENDING') {
+                    return {
+                        ok: false,
+                        code,
+                        error: result.message || 'Winner verification is still pending. Retry confirmation shortly.',
+                    };
+                }
+                return {
+                    ok: false,
+                    code,
+                    committed: result?.committed === true,
+                    error: result?.message || `Winner confirmation failed (${code}).`,
+                };
+            }
+            const message = `Winner finalized: ${result.winner_username || 'selected viewer'}.`;
+            showToast(message, 'success');
+            return { ok: true, message };
+        }
         if (action === 'reset') return resetGiveaway();
         if (action === 'pity-toggle') {
             if (typeof payload?.enabled !== 'boolean') {
@@ -1713,9 +1803,11 @@ window.pageControllers.giveaway = function (streamViewModule) {
         const winners = window.state.runtime?.gw_winners_count || 0;
 
         if (gwState === "ROLLING") {
+            const roll = () =>
+                runRollWinner("Winner selected.", `Rolling winner #${winners + 1}...`);
 
             if (winners === 0) {
-                await rollNextWinner();
+                await roll();
                 return;
             }
 
@@ -1723,7 +1815,7 @@ window.pageControllers.giveaway = function (streamViewModule) {
                 `Roll winner #${winners + 1}?`,
                 "warning",
                 0,
-                rollNextWinner
+                roll
             );
 
             return;
