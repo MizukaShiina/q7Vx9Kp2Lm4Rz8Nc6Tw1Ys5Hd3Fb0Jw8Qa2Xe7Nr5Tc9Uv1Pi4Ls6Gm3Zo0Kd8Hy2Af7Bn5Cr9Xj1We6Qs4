@@ -768,6 +768,33 @@ window.pageControllers.giveaway = function (streamViewModule) {
         }
     }
 
+  function formatSchedulerDuration(totalSeconds) {
+    const elapsedSeconds = Math.max(0, Math.floor(totalSeconds));
+    const hours = Math.floor(elapsedSeconds / 3600);
+    const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+    const seconds = elapsedSeconds % 60;
+
+    return hours > 0
+      ? `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+      : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+
+  function formatSchedulerRuntime(schedulerRuntimeState) {
+    const reportedRuntime = schedulerRuntimeState.runtime;
+    if (typeof reportedRuntime === 'string' && reportedRuntime.trim()) {
+      return reportedRuntime;
+    }
+    if (typeof reportedRuntime === 'number' && Number.isFinite(reportedRuntime) && reportedRuntime >= 0) {
+      return formatSchedulerDuration(reportedRuntime);
+    }
+
+    const startedAt = Number(schedulerRuntimeState.runtime_started_at);
+    if (!Number.isFinite(startedAt) || startedAt <= 0) return '00:00';
+
+    const startSeconds = startedAt > 1e12 ? startedAt / 1000 : startedAt;
+    return formatSchedulerDuration(Date.now() / 1000 - startSeconds);
+  }
+
   // Update UI from server state
     function updateFromServerState() {
         if (!window.state) {
@@ -808,10 +835,13 @@ window.pageControllers.giveaway = function (streamViewModule) {
         schedulerStateEl.textContent =
             schedulerStateLabels[schedulerState] || schedulerState;
 
-        schedulerLoopEl.textContent = `#${schedulerRuntimeState.loop ?? 0}`;
-        schedulerCompletedEl.textContent = schedulerRuntimeState.completed ?? 0;
-        schedulerRuntimeEl.textContent = schedulerRuntimeState.runtime || '00:00';
-        schedulerModeEl.textContent = schedulerRuntimeState.mode || '—';
+        schedulerLoopEl.textContent = `#${schedulerRuntimeState.current_loop ?? schedulerRuntimeState.loop ?? 0}`;
+        schedulerCompletedEl.textContent = schedulerRuntimeState.completed_loops ?? schedulerRuntimeState.completed ?? 0;
+        schedulerRuntimeEl.textContent = formatSchedulerRuntime(schedulerRuntimeState);
+        const giveawayConfig = window.state.giveaway?.config || window.state.config?.giveaway || {};
+        const autoRoll = giveawayConfig.scheduler_auto_roll;
+        schedulerModeEl.textContent = schedulerRuntimeState.mode ||
+            (typeof autoRoll === 'boolean' ? (autoRoll ? 'Auto roll' : 'Manual') : '—');
 
         // Scheduler button
         if (schedulerAction) {
