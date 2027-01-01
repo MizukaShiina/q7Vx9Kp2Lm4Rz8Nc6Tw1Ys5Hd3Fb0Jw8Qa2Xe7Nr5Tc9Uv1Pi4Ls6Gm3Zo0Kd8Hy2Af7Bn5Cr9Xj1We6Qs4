@@ -90,8 +90,9 @@
     (() => {
       const MAX_VISIBLE_MESSAGES = 10;
       const MAX_IMPORTANT_MESSAGES = 5;
-      const DEFAULT_IMPORTANT_USERNAMES = ['mizukashiina'];
-      let excludedUsernames = new Set();
+      const DEFAULT_EXCLUDED_USERNAMES = ['drinstbot', 'streamelements'];
+      const DEFAULT_IMPORTANT_USERNAMES = [];
+      let excludedUsernames = new Set(DEFAULT_EXCLUDED_USERNAMES);
       let importantUsernames = new Set(DEFAULT_IMPORTANT_USERNAMES);
       const container = document.getElementById('chat-container');
       const importantContainer = document.getElementById('important-chat');
@@ -111,18 +112,18 @@
       });
 
       window.chatPipAPI?.onExcludedUsernamesChanged((usernames) => {
-        excludedUsernames = new Set(
-          (Array.isArray(usernames) ? usernames : [])
-            .filter((username) => typeof username === 'string')
-            .map((username) => username.trim().toLowerCase())
-            .filter(Boolean)
-        );
+        const configuredUsernames = (Array.isArray(usernames) ? usernames : [])
+          .filter((username) => typeof username === 'string')
+          .map((username) => username.trim().toLowerCase())
+          .filter(Boolean);
+        excludedUsernames = new Set([...DEFAULT_EXCLUDED_USERNAMES, ...configuredUsernames]);
         container.querySelectorAll('.chat-line').forEach((line) => {
           const username = line.querySelector('.chat-line__username')?.textContent;
           if (typeof username === 'string' && excludedUsernames.has(username.trim().toLowerCase())) {
             line.remove();
           }
         });
+        importantContainer.dataset.visible = String(importantContainer.querySelectorAll('.chat-line').length > 0);
       });
 
       window.chatPipAPI?.onImportantUsernamesChanged((usernames) => {
