@@ -34,10 +34,16 @@
     .chat-setting input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: #a56bff; }
     .chat-setting--check { display: flex; gap: 7px; }
     .chat-setting--check input { accent-color: #a56bff; }
+    .chat-important-banner { display: flex; flex: 0 1 auto; flex-direction: column; gap: 7px; max-height: 34%; padding: 9px 12px; overflow-y: auto; border-bottom: 1px solid rgba(255,193,92,.28); background: linear-gradient(110deg,rgba(49,37,18,.96),rgba(27,22,18,.96)); }
+    .chat-important-banner[hidden] { display: none; }
+    .chat-important-banner__heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #ffd27b; font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+    .chat-important-banner__limit { color: #bca77d; font-size: 9px; font-weight: 600; letter-spacing: 0; }
+    .chat-important-banner__messages { display: flex; flex-direction: column; gap: 6px; }
     .chat-feed { display: flex; flex: 1; flex-direction: column; gap: 9px; min-height: 0; padding: 12px; overflow: auto; scrollbar-color: rgba(255,255,255,.2) transparent; }
     .chat-empty { display: grid; flex: 1; place-items: center; color: #8f8799; font-size: 12px; text-align: center; }
     .chat-empty[hidden] { display: none; }
     .chat-message { position: relative; width: fit-content; max-width: 100%; padding: 10px 12px 11px; overflow-wrap: anywhere; border: 1px solid rgba(190,161,225,.2); border-left: 3px solid var(--user-color,#9146ff); border-radius: 11px; background: linear-gradient(110deg,rgba(24,21,31,var(--bubble-opacity,.94)),rgba(30,23,40,var(--bubble-opacity,.94))); box-shadow: 0 5px 16px rgba(0,0,0,.2); }
+    .chat-message--important { width: 100%; max-width: none; margin-top: 0 !important; padding: 8px 10px; border-color: rgba(255,193,92,.28); border-left-color: #ffc15c; background: linear-gradient(110deg,rgba(54,41,20,.96),rgba(34,28,21,.96)); }
     .chat-message:first-of-type { margin-top: auto; }
     .chat-message__header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
     .chat-message__username { color: var(--user-color,#c8a5ff); font-size: calc(var(--chat-font-size, 13px) - 1px); font-weight: 850; overflow-wrap: anywhere; }
@@ -89,6 +95,13 @@
       <label class="chat-setting chat-setting--check" for="chat-show-badges"><input id="chat-show-badges" type="checkbox" checked><span>Show badges</span></label>
     </div>
   </section>
+  <section class="chat-important-banner" id="chat-important-banner" aria-label="Important chat messages" hidden>
+    <div class="chat-important-banner__heading">
+      <span>★ Important chat</span>
+      <span class="chat-important-banner__limit">Latest 5</span>
+    </div>
+    <div class="chat-important-banner__messages" id="chat-important-messages" aria-live="polite"></div>
+  </section>
   <main class="chat-feed" id="chat-feed" role="log" aria-live="polite" aria-label="Twitch chat">
     <div class="chat-empty" id="chat-empty">Waiting for chat messages…</div>
   </main>
@@ -110,8 +123,12 @@
   <script>
     (() => {
       const MAX_MESSAGES = 500;
+      const MAX_IMPORTANT_MESSAGES = 5;
+      const DEFAULT_IMPORTANT_USERNAMES = ['mizukashiina'];
       const container = document.getElementById('chat-feed');
       const empty = document.getElementById('chat-empty');
+      const importantBanner = document.getElementById('chat-important-banner');
+      const importantMessages = document.getElementById('chat-important-messages');
       const status = document.getElementById('chat-status');
       const count = document.getElementById('chat-count');
       const jump = document.getElementById('chat-jump');
@@ -131,6 +148,7 @@
       let messageCount = 0;
       let followLatest = true;
       let sendingMessage = false;
+      let importantUsernames = new Set(DEFAULT_IMPORTANT_USERNAMES);
 
       function updateSendButton() {
         sendButton.disabled = sendingMessage || !sendMessage.value.trim();
@@ -175,6 +193,21 @@
         return container.scrollHeight - container.scrollTop - container.clientHeight < 48;
       }
 
+      window.chatWindowAPI?.onImportantUsernamesChanged((usernames) => {
+        const configuredUsernames = (Array.isArray(usernames) ? usernames : [])
+          .filter((username) => typeof username === 'string')
+          .map((username) => username.trim().toLowerCase())
+          .filter(Boolean);
+        importantUsernames = new Set([...DEFAULT_IMPORTANT_USERNAMES, ...configuredUsernames]);
+        importantMessages.querySelectorAll('.chat-message').forEach((message) => {
+          const username = message.querySelector('.chat-message__username')?.textContent;
+          if (typeof username === 'string' && !importantUsernames.has(username.trim().toLowerCase())) {
+            message.remove();
+          }
+        });
+        importantBanner.hidden = importantMessages.querySelectorAll('.chat-message').length === 0;
+      });
+
       function addMessage(data) {
         const shouldFollow = followLatest || atBottom();
         empty.hidden = true;
@@ -211,6 +244,17 @@
         body.innerHTML = typeof data?.message === 'string' ? data.message : '';
         message.append(header, body);
         container.appendChild(message);
+        const normalizedUser = typeof data?.user === 'string' ? data.user.trim().toLowerCase() : '';
+        if (normalizedUser && importantUsernames.has(normalizedUser)) {
+          const highlightedMessage = message.cloneNode(true);
+          highlightedMessage.classList.add('chat-message--important');
+          importantMessages.appendChild(highlightedMessage);
+          while (importantMessages.querySelectorAll('.chat-message').length > MAX_IMPORTANT_MESSAGES) {
+            importantMessages.querySelector('.chat-message')?.remove();
+          }
+          importantBanner.hidden = false;
+          importantBanner.scrollTop = importantBanner.scrollHeight;
+        }
         while (container.querySelectorAll('.chat-message').length > MAX_MESSAGES) {
           container.querySelector('.chat-message')?.remove();
         }
@@ -235,6 +279,8 @@
       });
       document.getElementById('chat-clear').addEventListener('click', () => {
         container.querySelectorAll('.chat-message').forEach((message) => message.remove());
+        importantMessages.replaceChildren();
+        importantBanner.hidden = true;
         messageCount = 0;
         count.textContent = 'Waiting for messages';
         empty.hidden = false;
