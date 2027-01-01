@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MizuBot Scheduler Overlay</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, "Segoe UI", sans-serif;
+      color: #f5f1fa;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    #status {
+      position: fixed;
+      z-index: 2;
+      top: 16px;
+      left: 16px;
+      display: none;
+      padding: 9px 13px;
+      border: 1px solid rgba(248, 113, 133, .4);
+      border-radius: 8px;
+      background: rgba(25, 16, 25, .92);
+      color: #ff9aab;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
+    #status.show { display: block; }
+
+    #scheduler-card {
+      position: absolute;
+      right: 3vw;
+      bottom: 4vh;
+      display: none;
+      min-width: 290px;
+      max-width: min(520px, 90vw);
+      padding: 18px 22px;
+      border: 1px solid rgba(195, 164, 229, .35);
+      border-radius: 15px;
+      background: linear-gradient(125deg, rgba(20, 16, 29, .94), rgba(42, 27, 58, .92));
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
+      align-items: center;
+      gap: 20px;
+    }
+
+    #scheduler-card.visible { display: flex; }
+    #status.show ~ #scheduler-card { display: none; }
+
+    .copy { min-width: 0; }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: #c9a6ff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    #headline {
+      margin: 0;
+      font-size: clamp(17px, 2.4vw, 25px);
+      font-weight: 850;
+      line-height: 1.15;
+    }
+
+    #subhead {
+      margin: 6px 0 0;
+      color: #c4bdce;
+      font-size: 12px;
+    }
+
+    #eta {
+      flex: 0 0 auto;
+      color: #fff;
+      font: 800 clamp(26px, 4vw, 42px)/1 ui-monospace, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 18px rgba(186, 139, 255, .4);
+    }
+  </style>
+</head>
+<body>
+  <div id="status">SCHEDULER OVERLAY: NOT CONNECTED</div>
+  <main id="scheduler-card" aria-live="polite">
+    <div class="copy">
+      <p class="eyebrow">Giveaway scheduler</p>
+      <h1 id="headline">Estimated roll in</h1>
+      <p id="subhead">Based on the scheduler timer</p>
+    </div>
+    <div id="eta">--:--</div>
+  </main>
+
+  <script src="script.js"></script>
+  <script src="scheduler-overlay.js"></script>
+  <script>
+    (() => {
+      const card = document.getElementById('scheduler-card');
+      const headline = document.getElementById('headline');
+      const subhead = document.getElementById('subhead');
+      const eta = document.getElementById('eta');
+      let schedulerState = null;
+      let receivedAt = 0;
+
+      function formatDuration(seconds) {
+        const total = Math.max(0, Math.ceil(seconds));
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        const remainingSeconds = total % 60;
+        if (hours > 0) {
+          return `${hours}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+        }
+        return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+      }
+
+      function render() {
+        const data = schedulerState;
+        if (
+          !data ||
+          data.connected === false ||
+          data.enabled !== true ||
+          data.schedulerState !== 'RUNNING'
+        ) {
+          card.classList.remove('visible');
+          return;
+        }
+
+        if (data.giveawayState === 'ROLLING') {
+          const drawingWinner = window.SchedulerOverlay.willRollWinner(data);
+          headline.textContent = drawingWinner
+            ? 'Drawing winner'
+            : 'Entries locked';
+          subhead.textContent = drawingWinner
+            ? 'The scheduler has locked entries'
+            : 'Waiting for the winner to be selected';
+          eta.textContent = drawingWinner ? 'DRAWING' : 'LOCKED';
+          card.classList.add('visible');
+          return;
+        }
+
+        if (data.giveawayState !== 'RUNNING') {
+          card.classList.remove('visible');
+          return;
+        }
+
+        if (data.serverTime == null) {
+          card.classList.remove('visible');
+          return;
+        }
+
+        const serverTime = Number(data.serverTime);
+        if (!Number.isFinite(serverTime)) {
+          card.classList.remove('visible');
+          return;
+        }
+
+        const now = serverTime + (performance.now() - receivedAt) / 1000;
+        const seconds = window.SchedulerOverlay.estimateSeconds(data, now);
+        if (seconds === null) {
+          card.classList.remove('visible');
+          return;
+        }
+
+        headline.textContent =
+          data.autoRoll === true ? 'Estimated roll in' : 'Estimated lock in';
+        const giveawayName = data.title || data.prize;
+        const entrySummary = Number.isFinite(Number(data.entryCount))
+          ? `${Number(data.entryCount)} entries`
+          : '';
+        const details = [giveawayName, entrySummary].filter(Boolean).join(' · ');
+        subhead.textContent = data.borrowedTime === true
+          ? ['Overtime is active', details].filter(Boolean).join(' · ')
+          : details || 'Based on the scheduler timer';
+        eta.textContent = seconds === 0 ? 'SOON' : formatDuration(seconds);
+        card.classList.add('visible');
+      }
+
+      function receiveSchedulerState(data) {
+        if (!data || typeof data !== 'object') return;
+        schedulerState = data;
+        receivedAt = performance.now();
+        render();
+      }
+
+      const relayUrl =
+        (location.protocol === 'https:' ? 'wss://' : 'ws://') +
+        (location.host || '127.0.0.1:8766');
+      const wsClient = new OverlayWebSocketClient(relayUrl, 'status', 'SCHEDULER');
+      wsClient.registerHandler('scheduler_state', receiveSchedulerState);
+      wsClient.connect();
+      window.setInterval(render, 250);
+    })();
+  </script>
+</body>
+</html>

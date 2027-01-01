@@ -78,6 +78,46 @@ async function bootstrapConnection() {
     }
   });
 
+  const relaySchedulerOverlayState = (currentState, connected = true) => {
+    const scheduler = currentState.runtime?.scheduler_state;
+    const giveawayConfig = currentState.giveaway?.config;
+    if (connected && (!scheduler || !giveawayConfig)) return;
+
+    const botServerTime = Number(scheduler?.server_time);
+    const overlayServerTime =
+      Number.isFinite(botServerTime) && botServerTime > 0
+        ? botServerTime
+        : Date.now() / 1000;
+
+    window.electronAPI?.sendOverlaySignal?.({
+      event: 'scheduler_state',
+      timestamp: overlayServerTime,
+      data: connected
+        ? {
+            connected: true,
+            enabled: giveawayConfig.scheduler === true,
+            schedulerState: scheduler.state,
+            giveawayState: currentState.runtime?.gw_state,
+            runtimeStartedAt: scheduler.runtime_started_at,
+            serverTime: overlayServerTime,
+            borrowedTime: scheduler.borrowed_time === true,
+            runtimeSeconds: Number(giveawayConfig.scheduler_runtime),
+            minEntries: Number(giveawayConfig.scheduler_min_entries),
+            entryCount: Number(currentState.runtime?.gw_entries_count),
+            extensionSeconds: Number(giveawayConfig.scheduler_extension_seconds),
+            lockAfterSeconds: Number(giveawayConfig.scheduler_lock_after_min_seconds),
+            autoRoll: giveawayConfig.scheduler_auto_roll === true,
+            winnersPerLoop: Number(giveawayConfig.winner_per_loop),
+            existingWinners: Number(currentState.runtime?.gw_winners_count),
+            title: currentState.runtime?.gw_title || '',
+            prize: currentState.runtime?.gw_prize || '',
+          }
+        : { connected: false },
+    });
+  };
+
+  state.subscribe((currentState) => relaySchedulerOverlayState(currentState));
+
   // Return to the login page when an authenticated session drops.
   let hadAuthenticatedSession = false;
   let redirectingToLogin = false;
@@ -87,6 +127,8 @@ async function bootstrapConnection() {
       hadAuthenticatedSession = true;
       return;
     }
+
+    relaySchedulerOverlayState(state, false);
 
     if (!connectionState.connected && hadAuthenticatedSession && !redirectingToLogin) {
       hadAuthenticatedSession = false;
