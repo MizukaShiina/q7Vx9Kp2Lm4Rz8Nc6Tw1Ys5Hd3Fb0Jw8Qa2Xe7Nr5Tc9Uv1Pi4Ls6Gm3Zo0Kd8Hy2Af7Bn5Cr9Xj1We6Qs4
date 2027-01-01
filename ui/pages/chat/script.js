@@ -5,6 +5,8 @@ window.pageControllers.chat = function () {
   const empty = document.getElementById('chat-layout-empty');
   const pipToggle = document.getElementById('chat-pip-toggle');
   const pipDirectionToggle = document.getElementById('chat-pip-direction-toggle');
+  const pipTextOpacityInput = document.getElementById('chat-pip-text-opacity');
+  const pipTextOpacityValue = document.getElementById('chat-pip-text-opacity-value');
   const pipLabel = document.getElementById('chat-pip-label');
   const pipSize = document.getElementById('chat-pip-size');
   const layoutStatus = document.getElementById('chat-layout-status');
@@ -19,6 +21,7 @@ window.pageControllers.chat = function () {
   let displays = [];
   let bounds = null;
   let pipEnabled = false;
+  let pipTextOpacity = 100;
   let map = null;
   let pendingFrame = 0;
   let drag = null;
@@ -211,6 +214,7 @@ window.pageControllers.chat = function () {
     if (!api?.getChatWindowState || !api?.getDisplays) {
       pipToggle.disabled = true;
       pipDirectionToggle.disabled = true;
+      pipTextOpacityInput.disabled = true;
       openButton.disabled = true;
       hideButton.disabled = true;
       excludedUsernamesInput.disabled = true;
@@ -224,6 +228,13 @@ window.pageControllers.chat = function () {
       pipEnabled = state?.pipEnabled === true;
       bounds = state?.bounds || makeDefaultBounds(displays.find((display) => display.primary) || displays[0]);
       pipDirectionToggle.checked = state?.pipNewestAtTop === true;
+      const savedOpacity = Number(state?.pipTextOpacity);
+      pipTextOpacity = Number.isInteger(savedOpacity) && savedOpacity >= 0 && savedOpacity <= 100
+        ? savedOpacity
+        : 100;
+      pipTextOpacityInput.value = String(pipTextOpacity);
+      pipTextOpacityValue.textContent = `${pipTextOpacity}%`;
+      pipTextOpacityInput.disabled = typeof api?.setChatPipTextOpacity !== 'function';
       excludedUsernamesInput.value = Array.isArray(state?.excludedUsernames)
         ? state.excludedUsernames.join(', ')
         : '';
@@ -255,6 +266,39 @@ window.pageControllers.chat = function () {
       setStatus(`PiP could not be changed: ${error.message || error}`);
     } finally {
       pipToggle.disabled = false;
+    }
+  });
+
+  pipTextOpacityInput.addEventListener('input', () => {
+    const opacity = Number(pipTextOpacityInput.value);
+    pipTextOpacityValue.textContent = `${opacity}%`;
+    if (typeof api?.setChatPipTextOpacity !== 'function') return;
+    api.setChatPipTextOpacity(opacity, false).catch((error) => {
+      console.error('[Chat] Could not preview PiP text opacity:', error);
+      setStatus(`PiP text opacity could not be applied: ${error.message || error}`);
+    });
+  });
+
+  pipTextOpacityInput.addEventListener('change', async () => {
+    if (typeof api?.setChatPipTextOpacity !== 'function') return;
+    const opacity = Number(pipTextOpacityInput.value);
+    pipTextOpacityInput.disabled = true;
+    try {
+      const state = await api.setChatPipTextOpacity(opacity);
+      const savedOpacity = Number(state?.pipTextOpacity);
+      pipTextOpacity = Number.isInteger(savedOpacity) && savedOpacity >= 0 && savedOpacity <= 100
+        ? savedOpacity
+        : opacity;
+      pipTextOpacityInput.value = String(pipTextOpacity);
+      pipTextOpacityValue.textContent = `${pipTextOpacity}%`;
+      setStatus(`PiP text opacity saved at ${pipTextOpacity}%.`);
+    } catch (error) {
+      pipTextOpacityInput.value = String(pipTextOpacity);
+      pipTextOpacityValue.textContent = `${pipTextOpacity}%`;
+      console.error('[Chat] Could not save PiP text opacity:', error);
+      setStatus(`PiP text opacity could not be saved: ${error.message || error}`);
+    } finally {
+      pipTextOpacityInput.disabled = false;
     }
   });
 

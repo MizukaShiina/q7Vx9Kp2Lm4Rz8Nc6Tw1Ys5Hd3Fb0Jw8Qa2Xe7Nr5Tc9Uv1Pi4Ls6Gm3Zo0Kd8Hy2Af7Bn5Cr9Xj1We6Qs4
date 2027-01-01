@@ -38,8 +38,12 @@ const pageMeta = {
     summary: 'Inspect and trigger the command set used for chat and stream management.',
   },
   streamdeck: {
-    subtitle: 'Shortcut action board and configuration preview.',
-    summary: 'Preview shortcut mappings and send generic actions through the bot connection.',
+    subtitle: 'Configurable quick actions and keyboard shortcuts.',
+    summary: 'Configure and trigger bot actions from the dashboard or a keyboard shortcut.',
+  },
+  eventtracker: {
+    subtitle: 'Track attendance for a live stream event.',
+    summary: 'Start and stop an event, monitor participants, and review the saved summary.',
   },
   spotify: {
     subtitle: 'Spotify Connect playback controls.',
@@ -105,6 +109,7 @@ registerPage({ id: 'chat', name: 'Chat', icon: '◉', path: './ui/pages/chat/ind
 registerPage({ id: 'announcement', name: 'Announcement', icon: '✦', path: './ui/pages/announcement/index.html', cssPath: './ui/pages/announcement/style.css', jsPath: './ui/pages/announcement/script.js', sensitive: false, group: 'stream' });
 registerPage({ id: 'commands', name: 'Commands', icon: '⌘', path: './ui/pages/commands/index.html', cssPath: './ui/pages/commands/style.css', jsPath: './ui/pages/commands/script.js', sensitive: false, group: 'stream' });
 registerPage({ id: 'streamdeck', name: 'Stream Deck', icon: '▦', path: './ui/pages/streamdeck/index.html', cssPath: './ui/pages/streamdeck/style.css', jsPath: './ui/pages/streamdeck/script.js', sensitive: false, group: 'stream' });
+registerPage({ id: 'eventtracker', name: 'Event Tracker', icon: '◷', path: './ui/pages/eventtracker/index.html', cssPath: './ui/pages/eventtracker/style.css', jsPath: './ui/pages/eventtracker/script.js', sensitive: false, group: 'stream' });
 registerPage({ id: 'spotify', name: 'Spotify', icon: '♫', path: './ui/pages/spotify/index.html', cssPath: './ui/pages/spotify/style.css', jsPath: './ui/pages/spotify/script.js', sensitive: false, group: 'stream' });
 registerPage({ id: 'giveaway', name: 'Giveaway', icon: '🎁', path: './ui/pages/giveaway/index.html', cssPath: './ui/pages/giveaway/style.css', jsPath: './ui/pages/giveaway/script.js', sensitive: false, group: 'stream' });
 registerPage({ id: 'campaign', name: 'Campaign', icon: '🎯', path: './ui/pages/campaign/index.html', cssPath: './ui/pages/campaign/style.css', jsPath: './ui/pages/campaign/script.js', sensitive: false, group: 'stream' });

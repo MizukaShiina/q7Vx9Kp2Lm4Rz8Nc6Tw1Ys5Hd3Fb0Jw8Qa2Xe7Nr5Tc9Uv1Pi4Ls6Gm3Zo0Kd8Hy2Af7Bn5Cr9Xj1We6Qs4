@@ -77,6 +77,12 @@
 .chat-toggle input:checked + .chat-toggle__track::after { background: var(--accent); transform: translateX(18px); }
 .chat-toggle input:focus-visible + .chat-toggle__track { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+.chat-opacity-control { display: flex; width: min(100%, 300px); flex-direction: column; gap: 5px; color: var(--text); font-size: .75rem; }
+.chat-opacity-control__label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chat-opacity-control output { color: var(--accent); font-variant-numeric: tabular-nums; }
+.chat-opacity-control input { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.chat-opacity-control input:disabled { cursor: not-allowed; opacity: .55; }
+
 .chat-layout-card { padding: 17px; }
 .chat-layout-card__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .chat-layout-card__header .panel-label { margin: 0 0 5px; }

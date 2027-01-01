@@ -1,0 +1,55 @@
+<section class="event-tracker-page" id="event-tracker-page">
+  <div class="event-tracker-intro">
+    <div>
+      <p class="event-tracker-kicker">STREAM ATTENDANCE</p>
+      <h3>Event Tracker</h3>
+      <p class="event-tracker-copy">Track unique participants observed during loyalty flushes for a live stream event.</p>
+    </div>
+    <div class="event-tracker-connection" id="event-tracker-connection" data-state="offline">
+      <span class="event-tracker-connection__dot" aria-hidden="true"></span>
+      <span id="event-tracker-connection-label">Waiting for bot</span>
+    </div>
+  </div>
+
+  <div class="event-tracker-message" id="event-tracker-message" data-tone="info" role="status" aria-live="polite">
+    Connect to the bot to check for an active event.
+  </div>
+
+  <div class="event-tracker-layout">
+    <section class="event-tracker-card" aria-labelledby="event-tracker-controls-title">
+      <header class="event-tracker-card__header">
+        <div class="event-tracker-card__icon" aria-hidden="true">◷</div>
+        <div>
+          <p class="event-tracker-eyebrow">MANUAL CONTROL</p>
+          <h4 id="event-tracker-controls-title">Start or stop tracking</h4>
+        </div>
+      </header>
+
+      <form id="event-tracker-form" class="event-tracker-form">
+        <label class="event-tracker-field" for="event-tracker-title">
+          Event title
+          <input id="event-tracker-title" name="title" type="text" maxlength="120" required autocomplete="off" placeholder="What are we tracking?">
+        </label>
+        <div class="event-tracker-actions">
+          <button class="event-tracker-button event-tracker-button--primary" id="event-tracker-start" type="submit">Start tracking</button>
+          <button class="event-tracker-button event-tracker-button--danger" id="event-tracker-stop" type="button" disabled>Stop and save</button>
+          <button class="event-tracker-button event-tracker-button--quiet" id="event-tracker-refresh" type="button">Refresh status</button>
+        </div>
+      </form>
+      <p class="event-tracker-footnote">Starting requires the bot to be connected and the Twitch stream to be live. Stopping saves the event and its participant summary.</p>
+    </section>
+
+    <section class="event-tracker-card event-tracker-summary" aria-labelledby="event-tracker-summary-title" aria-live="polite">
+      <header class="event-tracker-card__header">
+        <div>
+          <p class="event-tracker-eyebrow">STATUS &amp; SUMMARY</p>
+          <h4 id="event-tracker-summary-title">Event summary</h4>
+        </div>
+        <span class="event-tracker-status" id="event-tracker-status" data-state="idle">No active event</span>
+      </header>
+      <div id="event-tracker-summary-content" class="event-tracker-summary__content">
+        <p class="event-tracker-empty">No event is currently being tracked.</p>
+      </div>
+    </section>
+  </div>
+</section>

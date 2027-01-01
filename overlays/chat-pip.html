@@ -34,6 +34,7 @@
       line-height: 1.38;
       overflow-wrap: anywhere;
       text-shadow: 0 2px 4px rgba(0, 0, 0, .98), 1px 0 3px rgba(0, 0, 0, .95), -1px 0 3px rgba(0, 0, 0, .95);
+      filter: opacity(var(--chat-line-opacity, 1));
       animation: message-in 160ms ease-out both;
     }
     .chat-line__username {
@@ -69,6 +70,14 @@
 
       window.chatPipAPI?.onNewestAtTopChanged((enabled) => {
         container.dataset.newestAtTop = String(enabled === true);
+      });
+
+      window.chatPipAPI?.onTextOpacityChanged((opacity) => {
+        const value = Number(opacity);
+        const normalized = Number.isInteger(value) && value >= 0 && value <= 100
+          ? value
+          : 100;
+        container.style.setProperty('--chat-line-opacity', String(normalized / 100));
       });
 
       window.chatPipAPI?.onExcludedUsernamesChanged((usernames) => {
