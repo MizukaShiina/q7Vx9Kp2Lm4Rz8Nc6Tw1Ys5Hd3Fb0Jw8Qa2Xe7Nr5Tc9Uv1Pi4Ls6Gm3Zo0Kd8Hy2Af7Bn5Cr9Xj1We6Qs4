@@ -26,6 +26,28 @@
       overflow: hidden;
     }
     #chat-container[data-newest-at-top="true"] { flex-direction: column-reverse; }
+    #important-chat {
+      display: none;
+      width: 100%;
+      flex: 0 0 auto;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 7px;
+      padding: 7px 9px;
+      border-left: 3px solid #ffc15c;
+      border-radius: 7px;
+      background: rgba(34, 27, 15, .82);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, .45);
+    }
+    #important-chat[data-visible="true"] { display: flex; }
+    .important-chat__title {
+      color: #ffc15c;
+      font-size: clamp(10px, 2.5vh, 13px);
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    #important-chat .chat-line { font-size: clamp(12px, 4vh, 19px); }
     .chat-line {
       max-width: 100%;
       color: #f3f1f7;
@@ -58,13 +80,21 @@
   </style>
 </head>
 <body>
-  <main id="chat-container" aria-live="polite" aria-label="Recent Twitch chat"></main>
+  <main id="chat-container" aria-live="polite" aria-label="Recent Twitch chat">
+    <section id="important-chat" aria-label="Important Twitch chat">
+      <div class="important-chat__title">Important chat</div>
+    </section>
+  </main>
   <script src="script.js"></script>
   <script>
     (() => {
       const MAX_VISIBLE_MESSAGES = 10;
+      const MAX_IMPORTANT_MESSAGES = 5;
+      const DEFAULT_IMPORTANT_USERNAMES = ['mizukashiina'];
       let excludedUsernames = new Set();
+      let importantUsernames = new Set(DEFAULT_IMPORTANT_USERNAMES);
       const container = document.getElementById('chat-container');
+      const importantContainer = document.getElementById('important-chat');
       const relayUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + (location.host || '127.0.0.1:8766');
       const client = new OverlayWebSocketClient(relayUrl, 'chat-pip-status', 'CHAT PIP');
 
@@ -95,13 +125,29 @@
         });
       });
 
+      window.chatPipAPI?.onImportantUsernamesChanged((usernames) => {
+        const configuredUsernames = (Array.isArray(usernames) ? usernames : [])
+          .filter((username) => typeof username === 'string')
+          .map((username) => username.trim().toLowerCase())
+          .filter(Boolean);
+        importantUsernames = new Set([...DEFAULT_IMPORTANT_USERNAMES, ...configuredUsernames]);
+        importantContainer.querySelectorAll('.chat-line').forEach((line) => {
+          const username = line.querySelector('.chat-line__username')?.textContent;
+          if (typeof username === 'string' && !importantUsernames.has(username.trim().toLowerCase())) {
+            line.remove();
+          }
+        });
+        importantContainer.dataset.visible = String(importantContainer.querySelectorAll('.chat-line').length > 0);
+      });
+
       function isSafeColor(value) {
         return typeof value === 'string' && /^(#[\da-f]{3,8}|[a-z]{1,20})$/i.test(value.trim());
       }
 
       function addMessage(data) {
         if (!data || typeof data !== 'object') return;
-        if (typeof data.user === 'string' && excludedUsernames.has(data.user.trim().toLowerCase())) return;
+        const normalizedUser = typeof data.user === 'string' ? data.user.trim().toLowerCase() : '';
+        if (normalizedUser && excludedUsernames.has(normalizedUser)) return;
 
         const line = document.createElement('div');
         line.className = 'chat-line';
@@ -117,10 +163,19 @@
         message.innerHTML = typeof data.message === 'string' ? data.message : '';
 
         line.append(username, message);
-        container.appendChild(line);
 
-        while (container.children.length > MAX_VISIBLE_MESSAGES) {
-          container.firstElementChild?.remove();
+        if (normalizedUser && importantUsernames.has(normalizedUser)) {
+          importantContainer.appendChild(line);
+          importantContainer.dataset.visible = 'true';
+          while (importantContainer.querySelectorAll('.chat-line').length > MAX_IMPORTANT_MESSAGES) {
+            importantContainer.querySelector('.chat-line')?.remove();
+          }
+        } else {
+          container.appendChild(line);
+          const regularMessages = [...container.children].filter((child) => child.classList.contains('chat-line'));
+          while (regularMessages.length > MAX_VISIBLE_MESSAGES) {
+            regularMessages.shift().remove();
+          }
         }
       }
 

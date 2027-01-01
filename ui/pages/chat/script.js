@@ -15,6 +15,8 @@ window.pageControllers.chat = function () {
   const hideButton = document.getElementById('chat-pip-hide');
   const excludedUsernamesInput = document.getElementById('chat-excluded-usernames');
   const exclusionsStatus = document.getElementById('chat-exclusions-status');
+  const importantUsernamesInput = document.getElementById('chat-important-usernames');
+  const importantStatus = document.getElementById('chat-important-status');
   const api = window.electronAPI;
   if (!stage) return;
 
@@ -218,6 +220,7 @@ window.pageControllers.chat = function () {
       openButton.disabled = true;
       hideButton.disabled = true;
       excludedUsernamesInput.disabled = true;
+      importantUsernamesInput.disabled = true;
       setStatus('Desktop window controls are available in the Electron app.');
       return;
     }
@@ -239,6 +242,10 @@ window.pageControllers.chat = function () {
         ? state.excludedUsernames.join(', ')
         : '';
       excludedUsernamesInput.disabled = false;
+      importantUsernamesInput.value = Array.isArray(state?.importantUsernames)
+        ? state.importantUsernames.join(', ')
+        : '';
+      importantUsernamesInput.disabled = false;
       pipToggle.checked = pipEnabled;
       pipLabel.textContent = pipEnabled ? 'On' : 'Off';
       hideButton.disabled = !pipEnabled;
@@ -322,6 +329,29 @@ window.pageControllers.chat = function () {
       exclusionsStatus.textContent = 'Could not save excluded usernames.';
     } finally {
       excludedUsernamesInput.disabled = false;
+    }
+  });
+
+  importantUsernamesInput.addEventListener('change', async () => {
+    if (typeof api?.setChatImportantUsernames !== 'function') return;
+    const usernames = [...new Set(
+      importantUsernamesInput.value
+        .split(',')
+        .map((username) => username.trim().toLowerCase())
+        .filter(Boolean)
+    )];
+    importantUsernamesInput.value = usernames.join(', ');
+    importantUsernamesInput.disabled = true;
+    importantStatus.textContent = 'Saving…';
+    try {
+      const savedUsernames = await api.setChatImportantUsernames(usernames);
+      importantUsernamesInput.value = savedUsernames.join(', ');
+      importantStatus.textContent = 'Saved.';
+    } catch (error) {
+      console.error('[Chat] Could not save important usernames:', error);
+      importantStatus.textContent = 'Could not save important usernames.';
+    } finally {
+      importantUsernamesInput.disabled = false;
     }
   });
 

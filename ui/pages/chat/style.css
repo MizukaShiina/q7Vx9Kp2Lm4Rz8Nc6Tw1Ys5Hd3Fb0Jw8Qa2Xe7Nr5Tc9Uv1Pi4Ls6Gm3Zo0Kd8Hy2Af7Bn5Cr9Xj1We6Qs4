@@ -68,6 +68,7 @@
 .chat-exclusions-card input:focus { border-color: var(--accent); }
 .chat-exclusions-card input:disabled { opacity: .65; }
 .chat-exclusions-status { grid-column: 2; min-height: 1em; color: var(--muted); font-size: .7rem; }
+.chat-important-card { border-color: rgba(255, 193, 92, .24); }
 
 .chat-toggle { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-size: .8rem; font-weight: 700; cursor: pointer; }
 .chat-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
